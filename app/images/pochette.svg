@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<!-- Pochette affichée quand un morceau n'a pas d'image.
+     Les classes pv-* prennent les couleurs du design (pv-fond, pv-bande, pv-noir, pv-titre, pv-info, pv-marque).
+     On peut aussi écrire ses propres couleurs (fill="#…") et ajouter des images : <image href="photo.jpg" …/> (fichier à côté). -->
+<rect class="pv-fond" width="200" height="200"/>
+<rect class="pv-bande" y="118" width="200" height="14"/>
+<rect class="pv-noir" y="136" width="200" height="8"/>
+<rect class="pv-bande" y="148" width="200" height="4"/>
+<text class="pv-titre" x="16" y="38">Mixtape</text>
+<text class="pv-info" x="16" y="111">C-90 · TYPE I · HI-FI</text>
+<text class="pv-marque" x="184" y="190" text-anchor="end">KPLAYER</text>
+</svg>

@@ -1,0 +1,45 @@
+# outils et compilation
+node_modules/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# installateurs : publiés dans les Releases GitHub, pas dans le code
+livrables/
+kit-mac/
+*.exe
+*.dmg
+*.msi
+
+# fichiers de travail (non publics)
+presentation/
+fonds-ecran/
+logo/
+outils-test/captures/
+outils-test/lueur/
+outils-test/glace/
+outils-test/manette/
+.claude/
+CLAUDE.md
+REGLES-DESIGN.md
+LISEZ-MOI-V2.txt
+LISEZMOI-POUR-LE-MAC.md
+RETOURS-MAC.md
+BUGS-CODE-ORIGINE.md
+cahier-des-charges.md
+
+# design « Manette rétro » : distribué à part
+designs-inedits/manette/
+designs-inedits/a-importer/Manette-retro.zip
+moteur-de-skins/gen-manette.py
+moteur-de-skins/gen-scene-manette.py
+moteur-de-skins/MANETTE-NOTES.md
+
+# système
+.DS_Store
+Thumbs.db
+desktop.ini
+moteur-de-skins/maquettes-pochette-playlist.png
+moteur-de-skins/zapper.py
+moteur-de-skins/zapper-test.svg
+idees-designs/
+apercu-github.html

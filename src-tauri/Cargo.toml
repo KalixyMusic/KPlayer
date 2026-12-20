@@ -1,0 +1,28 @@
+[package]
+name = "kplayer2"
+version = "2.0.0"
+description = "KPlayer 2 : lecteur audio et vidéo rétro à designs libres"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api", "protocol-asset"] }   # macos-private-api : fenêtre transparente sur Mac, sans effet sous Windows (exigé par macOSPrivateApi dans tauri.conf.json)
+tauri-plugin-dialog = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }   # importer un design en un seul fichier (.zip)
+
+# appli la plus légère possible
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# Mac seulement
+[target.'cfg(target_os = "macos")'.dependencies]
+serde_json = "1"   # Mac : relire la place mémorisée de la fenêtre

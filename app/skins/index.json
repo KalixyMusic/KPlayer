@@ -1,0 +1,36 @@
+[
+ {
+  "id": "lueur",
+  "fichiers": [
+   "skin.js",
+   "skin.json"
+  ]
+ },
+ {
+  "id": "creme",
+  "fichiers": [
+   "skin.json"
+  ]
+ },
+ {
+  "id": "phosphore",
+  "fichiers": [
+   "skin.js",
+   "skin.json"
+  ]
+ },
+ {
+  "id": "glace",
+  "fichiers": [
+   "skin.js",
+   "skin.json"
+  ]
+ },
+ {
+  "id": "neon",
+  "fichiers": [
+   "skin.js",
+   "skin.json"
+  ]
+ }
+]

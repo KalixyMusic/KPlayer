@@ -1,0 +1,14 @@
+{
+  "name": "kplayer2",
+  "version": "2.0.0",
+  "private": true,
+  "description": "KPlayer : lecteur audio mixtape pour Windows",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "node app/serve.js --index && tauri build",
+    "maquette": "node app/serve.js"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

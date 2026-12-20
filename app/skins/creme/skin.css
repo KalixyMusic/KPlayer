@@ -1,0 +1,11 @@
+/* Kalixy01 — crème vintage, gris, noir, blanc, orange
+   Ce fichier ne s'applique qu'à ce design. Les variables changent les couleurs ;
+   on peut aussi ajouter des règles, ex. : #cassette .coque { fill: url("bois.png") } */
+  --coque: #2a2724; --coque-bord: #4a453f; --vitre: rgba(20, 18, 16, .55);
+  --et-gris: #d8cfbd; --et-lignes: #f1e8d6; --et-bande: #ff7a1a; --et-blanc: #f6efe0; --et-noir: #1c1a17;
+  --encre: #1c1a17; --encre-claire: #f6efe0; --carre: #1c1a17; --carre-txt: #f6efe0;
+  --pastille: #ff7a1a; --pastille-txt: #1c1a17; --accent: #ff7a1a;
+  --bande: #4a3220; --bande-ligne: #5d4230; --moyeu: #f1e8d6; --moyeu-gris: #b9b0a0; --moyeu-centre: #1c1a17;
+  --vis-clair: #d9d3c7; --vis-fonce: #6f685d; --fente: #2a2724;
+  --papier: #f6efe0; --papier-ligne: #e3d7bf; --papier-encre: #1c1a17;
+  --fond: radial-gradient(circle at 82% 88%, rgba(255,122,26,.30) 0%, transparent 46%), radial-gradient(circle at 10% 8%, rgba(255,255,255,.55) 0%, transparent 40%), linear-gradient(135deg,#f4ecda 0%,#e6d9bd 100%); --ico-repos: #77716a;

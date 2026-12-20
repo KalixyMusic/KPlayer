@@ -1,0 +1,35 @@
+/* Kalixy03 · Phosphore — noir profond, vert phosphore lumineux, façon vieil écran
+   Variables = couleurs ; règles en bas = retouches propres à ce design. */
+  --fond: radial-gradient(circle at 50% 105%, rgba(93,255,149,.34) 0%, transparent 55%), radial-gradient(circle at 12% 6%, rgba(93,255,149,.10) 0%, transparent 30%), linear-gradient(160deg,#030d07 0%,#0a2214 100%);
+  --coque: #121b15; --coque-bord: #355c43; --vitre: rgba(0, 10, 4, .6); --et-gris: #14231a; --et-lignes: #1d3526;
+  --et-bande: #39ff7a; --et-blanc: #0d1610; --et-noir: #050806; --encre: #5dff95; --encre-claire: #d8ffe5;
+  --carre: #39ff7a; --carre-txt: #05120a; --pastille: #39ff7a; --pastille-txt: #05120a; --accent: #5dff95;
+  --bande: #0f2a18; --bande-ligne: #16391f; --moyeu: #cfffe0; --moyeu-gris: #3b6b4b; --moyeu-centre: #05120a;
+  --vis-clair: #a9c9b3; --vis-fonce: #2f4a38; --fente: #0b0f0c; --papier: #0d1610; --papier-ligne: #173322;
+  --papier-encre: #7dffaa; --ico-repos: #2f7a4a;
+  --lien-repos: #a7b3ab; --lien-hover: #5dff95;   /* artistes cliquables : gris clair au repos, vert au survol */
+
+/* textes de l'étiquette qui brillent comme un écran */
+#cassette .titre, #cassette .pl-nom, #cassette .temps { filter: drop-shadow(0 0 3px rgba(57, 255, 122, .6)); }
+.btn.ouvert .mini-txt, .btn:hover .mini-txt { fill: #05120a; }
+/* relief : on distingue le corps, le trapèze du bas et ses trous, les rainures et le bord de l'étiquette */
+#cassette .trap { fill: #1a2a20; stroke: #3f7a56; stroke-width: 1.5; }
+#cassette .trou circle { fill: #060b08; stroke: #2f6a47; stroke-width: 1.6; }
+#cassette .rainures line { stroke: #3a6a4a; }
+#cassette .oreille .coque, #cassette .trap-bas .coque { stroke: #355c43; stroke-width: 1; }
+
+/* petits boutons du haut (langue, TAG, PL, punaise, cœur) : éteints = fond noir, texte et icône vert fluo, fin liseré ; allumés = fond vert fluo, texte noir. Au survol : fond vert sombre, liseré plus vif. */
+#cassette #b-langue rect.carre, #cassette #b-tag rect.carre, #cassette #b-pl rect.carre, #cassette #b-premier rect.carre, #cassette #b-coeur rect.carre { fill: #050806; stroke: #5dff95; stroke-opacity: .32; stroke-width: 1; transition: fill .22s ease, stroke-opacity .22s ease; }
+#cassette #b-langue .mini-txt, #cassette #b-tag .mini-txt, #cassette #b-pl .mini-txt { fill: #5dff95; transition: fill .22s ease; }
+#cassette #b-premier .pin, #cassette #b-coeur .coeur-ico { stroke: #5dff95; }
+#cassette #b-langue:hover rect.carre, #cassette #b-tag:hover rect.carre, #cassette #b-pl:hover rect.carre, #cassette #b-premier:hover rect.carre, #cassette #b-coeur:hover rect.carre,
+#cassette #b-langue:focus-visible rect.carre, #cassette #b-tag:focus-visible rect.carre, #cassette #b-pl:focus-visible rect.carre, #cassette #b-premier:focus-visible rect.carre, #cassette #b-coeur:focus-visible rect.carre { fill: #12301d; stroke: #5dff95; stroke-opacity: .85; stroke-width: 1.2; }
+#cassette #b-langue:hover .mini-txt, #cassette #b-tag:hover .mini-txt, #cassette #b-pl:hover .mini-txt, #cassette #b-langue:focus-visible .mini-txt, #cassette #b-tag:focus-visible .mini-txt, #cassette #b-pl:focus-visible .mini-txt { fill: #8dffb5; }
+#cassette #b-premier:hover .pin, #cassette #b-coeur:hover .coeur-ico { stroke: #8dffb5; }
+/* allumés (TAG ou PL ouverts, punaise active) : fond vert fluo, texte et icône noirs */
+#cassette #b-tag.ouvert rect.carre, #cassette #b-pl.ouvert rect.carre, #cassette #b-premier.actif rect.carre,
+#cassette #b-tag.ouvert:hover rect.carre, #cassette #b-pl.ouvert:hover rect.carre, #cassette #b-premier.actif:hover rect.carre { fill: #39ff7a; stroke: #39ff7a; stroke-opacity: 1; }
+#cassette #b-tag.ouvert .mini-txt, #cassette #b-pl.ouvert .mini-txt, #cassette #b-tag.ouvert:hover .mini-txt, #cassette #b-pl.ouvert:hover .mini-txt { fill: #05120a; }
+#cassette #b-premier.actif .pin, #cassette #b-premier.actif:hover .pin { fill: #05120a; stroke: #05120a; }
+/* cœur aimé : fond noir, cœur rouge */
+#cassette #b-coeur.aime rect.carre, #cassette #b-coeur.aime:hover rect.carre { fill: #050806; stroke: #5dff95; stroke-opacity: .32; }

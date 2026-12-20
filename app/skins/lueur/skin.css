@@ -1,0 +1,12 @@
+/* Kalixy02 · Lueur — noir et blanc, bande orange lumineuse, lueur chaude sur les bobines, logo en dégradé orange
+   Variables = couleurs ; règles en bas = retouches propres à ce design. */
+  --fond: radial-gradient(circle at 50% 112%, rgba(255,138,42,.55) 0%, transparent 62%), radial-gradient(circle at 88% 10%, rgba(255,138,42,.12) 0%, transparent 30%), linear-gradient(160deg,#101010 0%,#1b1410 100%);
+  --coque: #141414; --coque-bord: #2c2c2c; --vitre: rgba(8, 8, 8, .6); --et-gris: #d9d9d9; --et-lignes: #ececec;
+  --et-bande: #ff7a1a; --et-blanc: #f4f4f4; --et-noir: #0c0c0c; --encre: #111111; --encre-claire: #f4f4f4;
+  --carre: #111111; --carre-txt: #f4f4f4; --pastille: #ff7a1a; --pastille-txt: #111111; --accent: #ff8a2a;
+  --bande: #2a1d14; --bande-ligne: #3a2a1e; --moyeu: #f0f0f0; --moyeu-gris: #bdbdbd; --moyeu-centre: #111111;
+  --vis-clair: #e6e6e6; --vis-fonce: #6a6a6a; --fente: #1a1a1a; --papier: #f4f4f4; --papier-ligne: #e0e0e0;
+  --papier-encre: #111111; --ico-repos: #6e6e6e;
+
+/* le temps en orange qui brille un peu */
+#cassette .temps { filter: drop-shadow(0 0 3px rgba(255, 122, 26, .5)); }

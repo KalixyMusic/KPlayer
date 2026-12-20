@@ -1,0 +1,11 @@
+/* Kalixy05 · Néon — synthwave : violet nuit, rose, cyan
+   Variables = couleurs ; règles en bas = retouches propres à ce design. */
+  --fond: radial-gradient(circle at 16% 90%, rgba(255,62,165,.42) 0%, transparent 48%), radial-gradient(circle at 88% 12%, rgba(60,220,255,.30) 0%, transparent 44%), linear-gradient(150deg,#150a24 0%,#3a1458 100%);
+  --coque: #1a1029; --coque-bord: #3a2457; --vitre: rgba(10, 4, 20, .6); --et-gris: #2e1d48; --et-lignes: #3a2659;
+  --et-bande: #ff3ea5; --et-blanc: #24163a; --et-noir: #0f0819; --encre: #f6e9ff; --encre-claire: #f6e9ff;
+  --carre: #ff3ea5; --carre-txt: #1a1029; --pastille: #20e3ff; --pastille-txt: #1a1029; --accent: #ff3ea5;
+  --bande: #2a1838; --bande-ligne: #3a2450; --moyeu: #f6e9ff; --moyeu-gris: #b69ad6; --moyeu-centre: #1a1029;
+  --vis-clair: #e9dcf7; --vis-fonce: #6a5390; --fente: #1a1029; --papier: #24163a; --papier-ligne: #3a2659;
+  --papier-encre: #f6e9ff; --ico-repos: #8a76a8;
+
+.btn.ouvert .mini-txt, .btn:hover .mini-txt { fill: #1a1029; }

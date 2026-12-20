@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>KPlayer</title>
+<link rel="icon" href="favicon.svg?v=1.1">
+<style>body.prepa > * { visibility: hidden !important; }</style>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="video.css">
+<link rel="stylesheet" href="spotify.css">
+</head>
+<body data-skin="creme" class="prepa">
+<!--
+  KPlayer — maquette v0.1 (06/12/2026)
+  Dessin de la cassette inspiré de « Cassette Tape » de Steve Arnott (codepen.io/smyle/pen/VwOXXPZ),
+  vis et esprit des skins inspirés d'Adrian Moore. Police « Permanent Marker » (Apache 2.0).
+-->
+<main id="lecteur" aria-label="KPlayer">
+  <!-- tiroirs : ils glissent de derrière la cassette -->
+  <aside id="tiroir-tag" class="tiroir gauche" aria-label="Infos du morceau" hidden>
+    <!-- la pochette sort de derrière la cassette ; un clic la retourne, les infos sont écrites au dos -->
+    <div class="carte" id="carte" role="button" tabindex="0" aria-label="Retourner la pochette" title="Retourner">
+      <div class="face recto" id="pochette"><svg class="pochette-vide" id="pochette-vide" viewBox="0 0 200 200" aria-hidden="true"><rect class="pv-fond" width="200" height="200"/><rect class="pv-bande" y="118" width="200" height="14"/><rect class="pv-noir" y="136" width="200" height="8"/><rect class="pv-bande" y="148" width="200" height="4"/><text class="pv-titre" x="16" y="38">Mixtape</text><text class="pv-info" x="16" y="111">C-90 · TYPE I · HI-FI</text><text class="pv-marque" x="184" y="190" text-anchor="end">KPLAYER</text></svg><span class="retourner" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg></span></div>
+      <div class="face verso lignes"><p class="verso-tete" id="verso-tete">Infos</p><dl class="tags" id="tags"></dl></div>
+    </div>
+    <button type="button" class="languette" data-tiroir="tag" aria-label="Rentrer la pochette" title="Rentrer"><svg viewBox="0 0 10 16"><path d="M3 3l5 5-5 5"/></svg></button>
+  </aside>
+  <aside id="tiroir-pl" class="tiroir droite" aria-label="Playlist" hidden>
+    <div class="jaquette">
+      <header class="pl-tete">
+        <span class="pl-face">Playlist</span>
+        <span class="pl-outils">
+          <button type="button" class="pl-btn" id="pl-ouvrir" title="Ouvrir une playlist (.m3u)" aria-label="Ouvrir une playlist"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg></button>
+          <button type="button" class="pl-btn" id="pl-export" title="Exporter la playlist (.m3u)" aria-label="Exporter la playlist"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
+          <button type="button" class="pl-btn" id="pl-vider" title="Vider la playlist" aria-label="Vider la playlist"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3m-7 0 1 13h8l1-13"/></svg></button>
+        </span>
+      </header>
+      <ol class="pl-liste lignes" id="pl-liste"></ol>
+      <p class="pl-vide" id="pl-vide" data-i18n>Glisse des sons sur le K-Player…</p>
+    </div>
+    <button type="button" class="languette" data-tiroir="pl" aria-label="Rentrer la playlist" title="Rentrer"><svg viewBox="0 0 10 16"><path d="M7 3 2 8l5 5"/></svg></button>
+  </aside>
+
+  <!-- ÉCRAN (prototype) : sort du haut, depuis le trapèze. Vidéo : image + barre intégrée au cadre. Musique : afficheur LED / VU-mètres.
+       Le même élément <video id="audio"> lit tout (audio compris). -->
+  <section id="ecran" class="audio" aria-label="Écran" hidden>
+    <div class="ecran-cadre">
+      <i class="vc"></i><i class="vc"></i><i class="vc"></i><i class="vc"></i>
+      <div class="ecran-vue">
+        <video id="audio" preload="metadata" playsinline disablepictureinpicture disableremoteplayback crossorigin="anonymous"></video>
+        <canvas id="vu" width="856" height="300" aria-label="Afficheur de niveau" title="Clic : changer d’afficheur"></canvas>
+        <button type="button" class="e-agrandir" id="e-agrandir" title="Agrandir" aria-label="Agrandir"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button type="button" class="e-detacher" id="e-detacher" title="Détacher la vidéo" aria-label="Détacher la vidéo"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg></button>
+        <div class="osd" id="osd" hidden></div>
+      </div>
+      <div class="ecran-barre">
+        <i class="rainures g" aria-hidden="true"></i><i class="rainures d" aria-hidden="true"></i>
+        <div class="e-centre">
+          <span class="e-t" id="e-t0">0:00</span>
+          <div class="e-prog" id="e-prog"><i class="e-rail"></i><i class="e-plein"></i><i class="e-cur"></i><span class="e-bulle" id="e-bulle" hidden></span></div>
+          <button type="button" class="e-t e-t1" id="e-t1" title="Durée totale / temps restant">0:00</button>
+        </div>
+        <button type="button" class="e-btn" id="e-info" title="Infos du film" aria-label="Infos du film"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.1"/></svg></button>
+        <div class="e-vol" id="e-vol">
+          <div class="e-vol-pop"><div class="e-vol-boite" id="e-vol-boite"><i class="e-vol-rail"></i><i class="e-vol-plein"></i></div></div>
+          <button type="button" class="e-btn" id="e-muet" title="Volume" aria-label="Couper le son"><svg viewBox="0 0 24 24"><path d="M4 9.5h4l5-4v13l-5-4H4z"/><path class="e-onde" d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="e-barre" d="M17 9l5 6M22 9l-5 6" hidden/></svg></button>
+        </div>
+        <button type="button" class="e-btn" id="e-detacher-b" title="Détacher la vidéo" aria-label="Détacher la vidéo"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg></button>
+        <button type="button" class="e-btn" id="e-grand" title="Réduire" aria-label="Réduire"><svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+      </div>
+      <!-- rebord de la cassette : un petit trapèze qui monte de la barre du bas (plein écran seulement) -->
+      <div class="titre-pause" id="titre-pause" hidden></div>
+      <div class="rebord" id="rebord" aria-label="Commandes">
+        <i class="rb-socle" aria-hidden="true"></i>
+        <svg class="rb-forme" viewBox="0 0 280 42" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rb-reflet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".06"/></linearGradient></defs><path class="rb-fond" d="M0 42 20 7Q23 0 31 0H249Q257 0 260 7L280 42Z"/><path class="rb-reflet" d="M0 42 20 7Q23 0 31 0H249Q257 0 260 7L280 42Z"/><path class="rb-ligne" d="M0 42 20 7Q23 0 31 0H249Q257 0 260 7L280 42"/></svg>
+        <div class="rb-btns">
+          <button type="button" class="rb-btn" data-act="cc" title="Sous-titres et audio" aria-label="Sous-titres et audio"><b>CC</b></button>
+          <button type="button" class="rb-btn" data-act="prec" title="Précédent" aria-label="Précédent"><svg viewBox="0 0 24 24"><path class="plein" d="M6 5h2.5v14H6zM19 6v12L9.5 12z"/></svg></button>
+          <button type="button" class="rb-btn gros" data-act="lect" title="Lecture / pause" aria-label="Lecture / pause"><svg viewBox="0 0 24 24"><path class="plein" id="rb-lect" d="M8 5l11 7-11 7z"/></svg></button>
+          <button type="button" class="rb-btn" data-act="suiv" title="Suivant" aria-label="Suivant"><svg viewBox="0 0 24 24"><path class="plein" d="M15.5 5H18v14h-2.5zM5 6v12l9.5-6z"/></svg></button>
+          <button type="button" class="rb-btn" data-act="rep" title="Répéter" aria-label="Répéter"><svg viewBox="0 0 24 24"><path d="M4 11V9a2 2 0 0 1 2-2h12m0 0-3-3m3 3-3 3M20 13v2a2 2 0 0 1-2 2H6m0 0 3 3m-3-3 3-3"/></svg><b class="un">1</b></button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <svg id="cassette" viewBox="0 0 810 514" role="group" aria-label="K-Player">
+    <defs>
+      <!-- dégradé doux de la pastille du temps : la couleur du design, un peu éclaircie en haut et assombrie en bas (même calcul pour tous les designs) -->
+      <linearGradient id="grad-pastille" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: color-mix(in srgb, var(--pastille) 86%, #fff)"/><stop offset="1" style="stop-color: color-mix(in srgb, var(--pastille) 72%, var(--et-noir))"/></linearGradient>
+      <linearGradient id="fondu-titre" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".07" stop-color="#fff" stop-opacity="1"/><stop offset=".93" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <mask id="masque-titre" maskUnits="userSpaceOnUse" x="112" y="80" width="640" height="70"><rect x="112" y="80" width="640" height="70" fill="url(#fondu-titre)"/></mask>
+      <clipPath id="clip-titre"><rect x="112" y="92" width="640" height="48"/></clipPath>
+      <!-- la bande ne se voit que par les fenêtres de la coque (utile pour les designs transparents) -->
+      <clipPath id="clip-bandes"><rect x="297" y="189" width="216" height="90"/><circle cx="234" cy="234" r="45"/><circle cx="576" cy="234" r="45"/></clipPath>
+      <mask id="masque-artiste" maskUnits="userSpaceOnUse" x="56" y="318" width="400" height="48"><rect x="56" y="318" width="400" height="48" fill="url(#fondu-titre)"/></mask>
+      <clipPath id="clip-artiste"><rect x="56" y="318" width="400" height="48"/></clipPath>
+      <radialGradient id="g-vis" cx="35%" cy="30%" r="80%">
+        <stop offset="0" stop-color="var(--vis-clair)"/><stop offset="1" stop-color="var(--vis-fonce)"/>
+      </radialGradient>
+    </defs>
+
+    <!-- bande + moyeux (derrière la coque, visibles par la fenêtre) -->
+    <g id="bandes">
+      <g class="bande" id="bande-g" clip-path="url(#clip-bandes)"><circle class="b0" cx="234" cy="234" r="160"/><circle class="b1" cx="234" cy="234" r="140"/><circle class="b1" cx="234" cy="234" r="120"/><circle class="b1" cx="234" cy="234" r="100"/></g>
+      <g class="bande" id="bande-d" clip-path="url(#clip-bandes)"><circle class="b0" cx="576" cy="234" r="85"/><circle class="b1" cx="576" cy="234" r="65"/><circle class="b1" cx="576" cy="234" r="45"/><circle class="b1" cx="576" cy="234" r="25"/></g>
+      <g class="moyeu" id="moyeu-g" style="transform-origin:234px 234px"></g>
+      <g class="moyeu" id="moyeu-d" style="transform-origin:576px 234px"></g>
+    </g>
+
+    <!-- coque -->
+    <g id="coque">
+      <path class="coque" fill-rule="evenodd" d="M780.41,0H29.59A20.59,20.59,0,0,0,9,20.59V483.41A20.59,20.59,0,0,0,29.59,504H780.41A20.59,20.59,0,0,0,801,483.41V20.59A20.59,20.59,0,0,0,780.41,0ZM297,189H513v90H297ZM234,279a45,45,0,1,1,45-45A45,45,0,0,1,234,279ZM576,279a45,45,0,1,1,45-45A45,45,0,0,1,576,279Z"/>
+      <rect class="vitre" x="297" y="189" width="216" height="90"/>
+      <g class="oreille btn" id="oreille-g" role="button" tabindex="0" aria-label="Sortir la pochette"><title>Pochette et infos</title><path class="coque" d="M10 256L-13 289Q-18 292-18 298V422Q-18 428-13 431L10 464Z"/><path class="fleche" d="M-2 350l-8 10 8 10"/></g>
+      <g class="oreille btn" id="oreille-d" role="button" tabindex="0" aria-label="Sortir la playlist"><title>Playlist</title><path class="coque" d="M800 256L823 289Q828 292 828 298V422Q828 428 823 431L800 464Z"/><path class="fleche" d="M812 350l8 10-8 10"/></g>
+      <!-- rainures (Adrian Moore) -->
+      <g class="rainures">
+        <line x1="40" y1="384" x2="140" y2="384"/><line x1="40" y1="394" x2="140" y2="394"/><line x1="40" y1="404" x2="140" y2="404"/>
+        <line x1="670" y1="384" x2="770" y2="384"/><line x1="670" y1="394" x2="770" y2="394"/><line x1="670" y1="404" x2="770" y2="404"/>
+      </g>
+    </g>
+
+    <!-- étiquette -->
+    <g id="etiquette">
+      <path class="et-gris" fill-rule="evenodd" d="M45,36V369H765V36ZM648,297H162V171H648Z"/>
+      <rect class="et-bande" x="45" y="36" width="720" height="27"/>
+      <rect class="et-blanc" x="45" y="63" width="720" height="81"/>
+      <rect class="et-noir" x="45" y="315" width="720" height="54"/>
+      <g class="et-lignes" id="et-lignes"></g>
+      <image href="logo-kplayer.svg?v=1.1" x="640" y="40" width="117" height="19" class="logo"/>
+      <text class="pl-nom" id="pl-nom" x="56" y="82">MIXTAPE</text>
+
+      <!-- carré A/B : suit l'auto-reverse -->
+      <g id="face"><rect class="carre" x="54" y="92" width="45" height="45"/><text class="carre-txt" x="76.5" y="126" text-anchor="middle" id="face-txt">A</text></g>
+
+      <!-- TAG et PL -->
+      <g class="btn" id="b-langue" role="button" tabindex="0" aria-label="Langue"><title>Langue</title><rect class="carre" x="580" y="68" width="40" height="20"/><text class="mini-txt" id="langue-txt" x="600" y="82.5" text-anchor="middle">FR</text></g>
+      <g class="btn" id="b-tag" role="button" tabindex="0" aria-label="Infos du morceau"><title>Infos du morceau (tags)</title><rect class="carre" x="628" y="68" width="40" height="20"/><text class="mini-txt" x="648" y="82.5" text-anchor="middle">TAG</text></g>
+      <g class="btn" id="b-pl" role="button" tabindex="0" aria-label="Playlist"><title>Playlist</title><rect class="carre" x="676" y="68" width="40" height="20"/><text class="mini-txt" x="696" y="82.5" text-anchor="middle">PL</text></g>
+      <g class="btn" id="b-premier" role="button" tabindex="0" aria-label="Toujours au premier plan"><title>Toujours au premier plan</title><rect class="carre" x="724" y="68" width="28" height="20"/><path class="pin" transform="translate(730.8 70.8) scale(.6)" d="M12 16v6M8 3h8l-1 6 3 4v3H6v-3l3-4z"/></g>
+
+      <!-- titre (écrit à la main, défile s'il est trop long) -->
+      <g clip-path="url(#clip-titre)"><text class="titre" id="titre" x="432" y="130" text-anchor="middle">Glisse un son ici</text></g>
+
+      <!-- progression, incrustée sous les bobines -->
+      <g id="progres" class="btn-zone"><title>Position dans le morceau</title>
+        <rect x="170" y="281" width="470" height="14" fill="transparent"/>
+        <line class="prog-fond" x1="176" y1="288" x2="634" y2="288"/>
+        <line class="prog-plein" id="prog-plein" x1="176" y1="288" x2="176" y2="288"/>
+        <circle class="prog-curseur" id="prog-curseur" cx="176" cy="288" r="6"/>
+      </g>
+
+      <!-- artiste -->
+      <g clip-path="url(#clip-artiste)"><text class="artiste" id="artiste" x="58" y="350"></text></g>
+
+      <!-- pastille du temps (clic : écoulé / restant) -->
+      <g class="btn" id="b-temps" role="button" tabindex="0" aria-label="Temps écoulé ou restant"><title>Temps écoulé / restant</title>
+        <rect class="pastille" x="468" y="315" width="104" height="54"/>
+        <text class="temps" id="temps" x="520" y="348.8" text-anchor="middle">0:00</text>
+      </g>
+
+      <!-- volume -->
+      <g class="btn" id="b-muet" role="button" tabindex="0" aria-label="Couper le son"><title>Couper / remettre le son</title>
+        <rect x="582" y="326" width="22" height="22" fill="transparent"/>
+        <path class="hp" d="M586 333h5l6-5v18l-6-5h-5z"/><path class="hp-onde" id="hp-onde" d="M600 331q4 6 0 12"/>
+        <path class="hp-barre" id="hp-barre" d="M584 346l18-18" hidden/>
+      </g>
+      <g id="volume" class="btn-zone"><title>Volume</title>
+        <rect x="612" y="328" width="146" height="18" fill="transparent"/>
+        <line class="vol-fond" x1="616" y1="337" x2="752" y2="337"/>
+        <line class="vol-plein" id="vol-plein" x1="616" y1="337" x2="752" y2="337"/>
+        <circle class="prog-curseur" id="vol-curseur" cx="752" cy="337" r="5"/>
+      </g>
+    </g>
+
+    <!-- trapèze du bas + 5 boutons dans les trous -->
+    <g id="trapeze">
+      <path class="coque trap" d="M654.47,501.21,631.65,394.7a9.74,9.74,0,0,0-9.53-7.7H187.88a9.74,9.74,0,0,0-9.53,7.7L155.53,501.21A9.74,9.74,0,0,0,165.06,513H644.94A9.74,9.74,0,0,0,654.47,501.21Z"/>
+      <g class="trou btn" id="b-alea" role="button" tabindex="0" aria-label="Aléatoire"><title>Aléatoire</title><circle cx="220.5" cy="472.5" r="17"/><path class="ico" d="M211 466h4l10 13h4m0 0-3-3m3 3-3 3M211 479h4l3-4m5-6 2-3h4m0 0-3-3m3 3-3 3"/></g>
+      <g class="trou btn" id="b-prec" role="button" tabindex="0" aria-label="Morceau précédent"><title>Précédent</title><circle cx="292.5" cy="463.5" r="17"/><path class="ico plein" d="M286 456v15h3v-15zM302 456l-11 7.5 11 7.5z"/></g>
+      <g class="trou btn gros" id="b-lecture" role="button" tabindex="0" aria-label="Lecture"><title>Lecture / pause</title><circle cx="405" cy="450" r="24"/><path class="ico plein" id="ico-lecture" d="M399 439l17 11-17 11z"/></g>
+      <g class="trou btn" id="b-suiv" role="button" tabindex="0" aria-label="Morceau suivant"><title>Suivant</title><circle cx="517.5" cy="463.5" r="17"/><path class="ico plein" d="M524 456v15h-3v-15zM508 456l11 7.5-11 7.5z"/></g>
+      <g class="trou btn" id="b-repete" role="button" tabindex="0" aria-label="Répéter"><title>Répéter</title><circle cx="589.5" cy="472.5" r="17"/><path class="ico" d="M582 470v-3h13m0 0-3-3m3 3-3 3M597 475v3h-13m0 0 3-3m-3 3 3 3"/><g id="rep1" hidden><circle class="rep1-pastille" cx="603" cy="459" r="6.5"/><text class="rep1" x="603" y="462.3" text-anchor="middle">1</text></g></g>
+    </g>
+
+    <!-- trapèze du haut : sort l'écran (vidéo) ou l'afficheur (musique) -->
+    <g id="b-ecran" class="trap-haut" role="button" tabindex="0" aria-label="Écran"><title>Écran / afficheur</title>
+      <path class="coque" d="M316,0H494L482,26Q481,30 476,30H334Q329,30 328,26Z"/>
+      <path class="trap-ligne" d="M316,0 328,26Q329,30 334,30H476Q481,30 482,26L494,0"/>
+      <path class="chev" d="M396 19l9-8 9 8"/>
+    </g>    <!-- vis (Adrian Moore) : + / fermer / design précédent / design suivant -->
+    <g class="vis btn" id="v-ajout" role="button" tabindex="0" aria-label="Importer"><title>Importer</title><circle cx="27" cy="25" r="11"/><path class="fente" d="M20 25h14M27 18v14"/><path class="plus" d="M21 25h12M27 19v12"/></g>
+    <g class="vis btn" id="v-fermer" role="button" tabindex="0" aria-label="Fermer"><title>Fermer (2 clics)</title><circle cx="783" cy="25" r="11"/><path class="fente" d="M776 25h14M783 18v14"/><path class="croix" d="M778 20l10 10M788 20l-10 10"/></g>
+    <g class="mini-reduire btn" id="b-reduire" role="button" tabindex="-1" aria-label="Réduire" hidden><title>Réduire</title><circle cx="754" cy="25" r="10"/><path d="M749 25h10"/></g>
+    <g class="vis btn" id="v-skin-prec" role="button" tabindex="0" aria-label="Design précédent"><title>Design précédent</title><circle cx="27" cy="479" r="11"/><path class="fente" d="M21 473l12 12M33 473l-12 12"/></g>
+    <g class="vis btn" id="v-skin-suiv" role="button" tabindex="0" aria-label="Design suivant"><title>Design suivant</title><circle cx="783" cy="479" r="11"/><path class="fente" d="M777 473l12 12M789 473l-12 12"/></g>
+  </svg>
+
+  <!-- menu clic droit : une petite étiquette -->
+  <div id="menu" class="menu" role="menu" hidden>
+    <button type="button" role="menuitem" data-act="ajouter">Importer…</button>
+    <button type="button" role="menuitem" data-act="pl">Afficher la playlist</button>
+    <button type="button" role="menuitem" data-act="tag">Infos du morceau</button>
+    <button type="button" role="menuitem" data-act="premier">Toujours au premier plan</button>
+    <button type="button" role="menuitem" data-act="skin">Design suivant</button>
+    <button type="button" role="menuitem" data-act="reduire">Réduire</button>
+  </div>
+  <div id="bulle" class="bulle" hidden></div>
+  <div id="depot" class="depot" data-i18n hidden>Lâche pour ajouter à la playlist</div>
+</main>
+
+<input type="file" id="choix" accept="audio/*,video/*,.mp4,.m4v,.mov,.mkv,.mp3,.m4a,.flac,.wav,.ogg,.opus,.m3u,.m3u8" multiple hidden>
+<input type="file" id="choix-dossier" webkitdirectory multiple hidden>
+<input type="file" id="choix-skin" webkitdirectory multiple hidden>
+
+<script src="lib/gsap.min.js"></script>
+<script src="roles.js"></script>
+<script src="infos-cartouche.js"></script>
+<script src="app.js"></script>
+<script src="video.js"></script>
+<script src="spotify.js"></script>
+</body>
+</html>

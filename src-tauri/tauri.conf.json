@@ -1,0 +1,102 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "KPlayer",
+  "version": "2.0.0",
+  "identifier": "com.kalixy.kplayer2",
+  "build": {
+    "frontendDist": "../app"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "KPlayer",
+        "width": 1192,
+        "height": 926,
+        "center": true,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "maximizable": false,
+        "alwaysOnTop": false,
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "shortDescription": "Lecteur mixtape audio et vidéo",
+    "fileAssociations": [
+      {
+        "ext": [
+          "mp3"
+        ],
+        "name": "KPlayer.MP3",
+        "description": "Morceau MP3",
+        "role": "Viewer",
+        "mimeType": "audio/mpeg"
+      },
+      {
+        "ext": [
+          "m4a",
+          "flac",
+          "wav",
+          "ogg",
+          "opus"
+        ],
+        "name": "KPlayer.Audio",
+        "description": "Morceau audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "mp4",
+          "m4v",
+          "mov",
+          "mkv",
+          "webm"
+        ],
+        "name": "KPlayer.Video",
+        "description": "Vidéo",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "m3u",
+          "m3u8"
+        ],
+        "name": "KPlayer.Playlist",
+        "description": "Playlist",
+        "role": "Viewer",
+        "mimeType": "audio/x-mpegurl"
+      }
+    ],
+    "windows": {
+      "nsis": {
+        "languages": [
+          "French"
+        ],
+        "installMode": "currentUser"
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+/* Kalixy04 · Glace — verre givré presque opaque : on ne voit quasiment pas à travers, mais on sent le verre.
+   Pensé pour les écrans clairs comme sombres. Le givre (dégradé + grain) est ajouté par skin.js ;
+   sans lui, les couleurs ci-dessous suffisent. */
+  --coque: rgba(232, 240, 248, .86); --coque-bord: rgba(255, 255, 255, .95); --vitre: rgba(40, 60, 90, .35);
+  --et-gris: rgba(255, 255, 255, .55); --et-lignes: rgba(255, 255, 255, .5); --et-bande: rgba(110, 170, 215, .85);
+  --et-blanc: rgba(255, 255, 255, .78); --et-noir: rgba(52, 70, 98, .82); --encre: #1f2d44; --encre-claire: #ffffff;
+  --carre: rgba(31, 45, 68, .88); --carre-txt: #ffffff; --pastille: rgba(255, 255, 255, .92); --pastille-txt: #1f2d44;
+  --accent: #3d9ad6; --bande: rgba(60, 46, 36, .9); --bande-ligne: rgba(84, 66, 52, .9);
+  --moyeu: rgba(255, 255, 255, .95); --moyeu-gris: rgba(200, 214, 230, .9); --moyeu-centre: rgba(31, 45, 68, .85);
+  --vis-clair: #ffffff; --vis-fonce: #a9b8cc; --fente: #5a6b85;
+  --papier: rgba(246, 249, 253, .94); --papier-ligne: rgba(31, 45, 68, .1); --papier-encre: #1f2d44;
+  --fond: radial-gradient(circle at 18% 14%, rgba(255,255,255,.85) 0%, transparent 44%), radial-gradient(circle at 86% 92%, rgba(61,154,214,.28) 0%, transparent 50%), linear-gradient(135deg,#e4edf7 0%,#b4d1ec 100%); --ico-repos: rgba(225, 236, 248, .85);
+
+/* la coque : dégradé givré et grain (définis par skin.js), sinon la couleur ci-dessus */
+#cassette .coque { fill: url(#kp-glace) var(--coque); stroke: rgba(255, 255, 255, .95); stroke-width: 1.5; }
+#cassette .coque:not(.trap) { filter: url(#kp-givre); }
+/* un reflet doux en haut de l'étiquette */
+#cassette .et-blanc { stroke: rgba(255, 255, 255, .9); stroke-width: 1; }
+/* ombre bleutée et douce, comme un verre posé */
+#cassette, &.natif #cassette { filter: drop-shadow(0 12px 22px rgba(40, 70, 110, .28)) drop-shadow(0 2px 4px rgba(40, 70, 110, .18)); }
+/* flèches des flancs et languettes, lisibles sur le givre */
+.oreille .fleche { stroke: #5a6b85; } .languette { color: #5a6b85; }
+.oreille:hover .fleche { stroke: var(--accent); } .languette:hover { color: var(--accent); }
+.btn.ouvert .mini-txt, .btn:hover .mini-txt { fill: #ffffff; }
+/* tiroirs : même verre givré */
+.jaquette, .carte .face.verso { background-color: rgba(246, 249, 253, .94); box-shadow: 0 4px 12px rgba(40, 70, 110, .16), inset 0 0 0 1px rgba(255, 255, 255, .9); }

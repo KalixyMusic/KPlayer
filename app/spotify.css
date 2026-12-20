@@ -1,0 +1,324 @@
+/* Maquette Spotify : le tiroir du bas. Mêmes matières que les autres tiroirs (papier ligné, Marker), couleurs du design. */
+.tiroir.bas { left: 50%; right: auto; top: calc(100% - 46px); bottom: auto; width: 456px; height: 320px; margin-left: -228px; }
+.tiroir.bas .jaquette { padding: 58px 18px 30px; gap: 0; }   /* les 46 premiers px restent derrière la cassette */
+.sp-titre { display: inline-flex; align-items: center; gap: 8px; }
+.sp-titre svg { width: 22px; height: 22px; flex: none; }
+.sp-compte { display: inline-flex; align-items: center; gap: 8px; font: 13px "Marker", cursive; min-width: 0; }
+.sp-avatar { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--papier-encre); color: var(--papier); font: 12px/1 "Marker", cursive; }
+.sp-badge { padding: 1px 7px; border-radius: 9px; font: 800 9px system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; background: #1ed760; color: #0b0b0b; }
+.sp-vue { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sp-vue[hidden] { display: none; }
+/* déconnecté */
+.sp-off { align-items: center; justify-content: flex-start; text-align: center; gap: 10px; padding: 12px 2px 0; overflow-y: auto; }
+.sp-intro { margin: 0 0 4px; font: 18px/1.25 "Marker", cursive; white-space: nowrap; }
+.sp-champ { display: flex; align-items: center; gap: 6px; width: 340px; }
+.sp-champ input { flex: 1; min-width: 0; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .06); color: inherit; font: 12px system-ui, sans-serif; outline: none; }
+.sp-champ input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sp-aide { margin: 0; padding: 0 0 0 18px; text-align: left; font: 13px/1.35 "Marker", cursive; max-width: 380px; }
+.sp-aide[hidden] { display: none; }
+.sp-bouton { height: 32px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--carre); color: var(--carre-txt); font: 15px "Marker", cursive; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: transform .15s ease, box-shadow .2s ease; }
+.sp-bouton:hover, .sp-bouton:focus-visible { box-shadow: 0 0 0 2px var(--papier), 0 0 0 4px var(--accent); outline: none; }
+.sp-bouton svg { width: 16px; height: 16px; }
+.sp-note { margin: 0; font: 800 9px system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; opacity: .5; }
+.sp-points { display: inline-flex; gap: 3px; }
+.sp-points i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: sp-point 1s ease-in-out infinite; }
+.sp-points i:nth-child(2) { animation-delay: .15s; } .sp-points i:nth-child(3) { animation-delay: .3s; }
+@keyframes sp-point { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+/* connecté */
+.sp-recherche { display: flex; align-items: center; gap: 8px; height: 30px; margin-top: 8px; padding: 0 10px; border-radius: 15px; background: rgba(0, 0, 0, .06); }
+.sp-recherche:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sp-recherche svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; opacity: .6; }
+.sp-recherche input { flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; font: 13px system-ui, sans-serif; outline: none; }
+.sp-onglets { display: flex; gap: 14px; margin: 8px 0 2px; font: 15px "Marker", cursive; }
+.sp-onglets button { padding: 0 0 2px; border: 0; border-bottom: 2px solid transparent; background: none; color: inherit; font: inherit; opacity: .5; cursor: pointer; transition: opacity .2s ease, border-color .2s ease; }
+.sp-onglets button:hover, .sp-onglets button:focus-visible { opacity: .85; outline: none; }
+.sp-onglets button.actif { opacity: 1; border-color: var(--accent); }
+.sp-liste { list-style: none; margin: 0; padding: 0 4px 0 0; overflow-y: auto; flex: 1; min-height: 0; }
+.sp-liste li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; height: 38px; padding: 0 6px; border-radius: 4px; cursor: pointer; transition: background .2s ease; }
+.sp-liste li:hover { background: rgba(0, 0, 0, .05); }
+.sp-liste li.en-cours { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.sp-pochette { width: 30px; height: 30px; border-radius: 3px; background-size: cover; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.sp-liste .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 14px/1.7 "Marker", cursive; padding: 2px 0; min-width: 0; }
+.sp-liste .t small { display: block; font: 11px/1.1 system-ui, sans-serif; opacity: .6; }
+.sp-liste .d { font: 11px "Marker", cursive; opacity: .75; font-variant-numeric: tabular-nums; }
+.sp-vide { margin: 14px 0 0; text-align: center; font: 15px "Marker", cursive; opacity: .5; }
+/* languette pour rentrer le tiroir (sous le tiroir) */
+.sp-lang { position: absolute; left: 50%; bottom: -16px; width: 92px; height: 22px; margin-left: -46px; padding: 0; border: 0; border-radius: 4px; cursor: pointer; display: grid; place-items: center; background: var(--coque); color: var(--ico-repos); box-shadow: 0 4px 10px rgba(0, 0, 0, .3); transition: color .2s ease; }
+.sp-lang svg { width: 14px; height: 8px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sp-lang:hover, .sp-lang:focus-visible { color: var(--accent); outline: none; }
+/* logo « Spotify en cours » sur la cassette, à droite du carré A */
+#logo-sp { pointer-events: none; }
+
+.sp-off a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.sp-off a { transition: color .2s ease; }
+.sp-off a:hover { color: var(--lien-hover, var(--encre)); }   /* le lien change vraiment de couleur au survol (pas seulement plus sombre) */
+.sp-aide { margin: 0; padding: 0 0 0 18px; text-align: left; font: 13px/1.5 "Marker", cursive; max-width: 440px; }
+.sp-aide code { padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, .08); font: 12px ui-monospace, Consolas, monospace; user-select: all; }
+.sp-copie { padding: 1px 8px; border: 0; border-radius: 9px; background: var(--carre); color: var(--carre-txt); font: 11px "Marker", cursive; cursor: pointer; }
+.sp-copie { transition: background .2s ease, color .2s ease; }
+.sp-copie:hover, .sp-copie:focus-visible { background: var(--accent); color: #0a0a0a; outline: none; }   /* règle d'or : au survol la couleur change, pas de contour */
+.sp-aide a { color: inherit; opacity: .8; text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: 3px; cursor: pointer; transition: color .2s ease, opacity .2s ease; }
+.sp-aide a:hover, .sp-aide a:focus-visible { color: var(--accent); opacity: 1; outline: none; }   /* un lien cliquable change de couleur au survol */
+.sp-msg { margin: 0; font: 14px/1.3 "Marker", cursive; color: color-mix(in srgb, #d93a30 65%, var(--papier-encre));   /* rouge d’alerte, éclairci sur les designs sombres, assombri sur les clairs */ max-width: 440px; }
+.sp-msg[hidden] { display: none; }
+.sp-on { align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.sp-etat { font-size: 17px; }
+.sp-actions { display: flex; gap: 10px; }
+.sp-sec { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; opacity: .75; }
+.sp-sec:hover, .sp-sec:focus-visible { opacity: 1; }
+.sp-compte { margin-left: auto; }
+/* la bibliothèque : le tiroir du haut, de la largeur de la cassette, à la place de l'afficheur */
+.sp-biblio { display: none; }
+#ecran.sp #vu, #ecran.sp .e-agrandir, #ecran.sp .e-detacher, #ecran.sp video, #ecran.sp .osd { display: none; }   /* la bibliothèque prend la place de l'écran, qu'il montre un film ou l'afficheur (le film continue derrière) */
+#ecran.sp .ecran-vue { background: var(--papier); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+#ecran.sp .sp-biblio { display: flex; flex-direction: column; height: 241px; padding: 8px 12px 4px;   /* la taille de l'écran vidéo */ color: var(--papier-encre);
+  background: none; }
+.sp-biblio .sp-onglets { align-items: flex-end; }
+.sp-vu { margin-left: auto; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; opacity: .6; cursor: pointer; display: grid; place-items: center; }
+.sp-vu:hover, .sp-vu:focus-visible { opacity: 1; color: var(--accent); outline: none; }
+.sp-onglets .sp-vu { opacity: .6; border-bottom: 0; }
+.sp-vu svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.sp-haut { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.sp-haut .sp-recherche { flex: 1; margin-top: 0; height: 28px; }
+.sp-haut .sp-vu { margin-left: 0; }
+.sp-biblio .sp-onglets { margin: 6px 0 2px; gap: 12px; font-size: 14px; }
+.sp-biblio .sp-liste li { grid-template-columns: 38px 1fr auto; height: 44px; gap: 10px; }
+.sp-biblio .sp-pochette { width: 38px; height: 38px; }
+.sp-biblio .sp-liste li.sp-section { display: block; height: 22px; padding: 6px 4px 0; font: 800 9px system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; opacity: .55; cursor: default; background: none; }
+.sp-biblio .sp-liste li.sp-vide { display: block; height: auto; cursor: default; }
+.sp-biblio .sp-liste .t small { font-size: 11px; }
+
+.sp-retour { position: absolute; top: 8px; left: 8px; z-index: 3; width: 26px; height: 26px; padding: 3px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .35); color: #fff; cursor: pointer; opacity: .75; transition: opacity .25s ease, background .25s ease, transform .25s ease; }
+.sp-retour:hover, .sp-retour:focus-visible { opacity: 1; background: rgba(0, 0, 0, .6); transform: scale(1.08); outline: none; }
+.sp-retour svg { width: 100%; height: 100%; display: block; }
+.sp-retour[hidden], #ecran.sp .sp-retour { display: none; }
+
+/* une ligne : artiste (police système) puis titre (Marker) ; le titre trop long défile au survol */
+.sp-liste .t i { font: normal 700 11px/1.7 system-ui, sans-serif; opacity: .6; margin-right: 8px; letter-spacing: .01em; }
+.sp-liste .t b { font-weight: normal; }
+.sp-liste .t small { margin-left: 8px; font: 11px system-ui, sans-serif; opacity: .6; }
+.sp-liste .t span { display: inline-block; }
+.sp-liste .d { display: grid; justify-items: end; line-height: 1.2; }
+.sp-liste .d em { font: normal 700 8.5px system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; opacity: .55; }
+.sp-biblio .sp-liste li { height: 46px; }
+.sp-haut .sp-vu { width: 30px; height: 30px; opacity: .85; }
+.sp-vu svg { width: 21px; height: 21px; stroke-width: 2.2; }
+.sp-retour { left: auto; right: 12px; top: 10px; opacity: .4; }
+
+.sp-liste .sp-plus { width: 24px; height: 24px; padding: 0; margin-left: 6px; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: 0; cursor: pointer; display: grid; place-items: center; transition: opacity .2s ease, background .2s ease, color .2s ease, transform .25s ease; }
+.sp-liste li { grid-template-columns: 38px 1fr auto auto; }
+.sp-liste li:not(:has(.sp-plus)) { grid-template-columns: 38px 1fr auto; }
+.sp-liste li:hover .sp-plus, .sp-plus:focus-visible { opacity: .65; }
+.sp-liste .sp-plus:hover { opacity: 1; background: var(--accent); color: var(--carre-txt, #fff); transform: scale(1.1); outline: none; }
+.sp-liste .sp-plus.fait { opacity: 1; background: var(--accent); color: var(--carre-txt, #fff); }
+.sp-plus svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.sp-biblio .sp-liste li:has(.sp-plus) { grid-template-columns: 38px 1fr auto 24px; }
+
+/* mention Single / EP / Album : une petite pastille comme les boutons FR, TAG, PL */
+.sp-liste .d em { padding: 1px 4px 0; border-radius: 2px; background: var(--carre, #171513); color: var(--carre-txt, #f4efe3); opacity: .9; font-size: 8px; line-height: 1.5; margin-top: 2px; }
+/* champ de recherche : ni fond de saisie automatique bleuté, ni croix du navigateur */
+.sp-recherche input:-webkit-autofill, .sp-recherche input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 40px transparent inset; -webkit-text-fill-color: currentColor; transition: background-color 9999s; }
+.sp-recherche input::-webkit-search-cancel-button, .sp-recherche input::-webkit-search-decoration { display: none; }
+
+/* séparateurs : un trait au-dessus de la première ligne puis un trait sous chaque ligne, rien au milieu */
+.sp-biblio .sp-liste { padding: 0 6px 4px 0; border-top: 1px solid var(--papier-ligne); background: none; }
+.sp-biblio .sp-liste li { border-radius: 0; box-shadow: inset 0 -1px 0 var(--papier-ligne); }
+.sp-biblio .sp-liste li.sp-vide { box-shadow: none; }
+.sp-biblio .sp-liste li:hover { background: rgba(0, 0, 0, .05); }
+.sp-biblio .sp-liste li.choisi { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+/* durée puis pastille (SG, EP, AL) sur la même ligne, à droite */
+.sp-liste .d { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.sp-liste .d em { margin-top: 0; font-size: 9px; padding: 1px 4px; }
+
+/* colonnes fixes : pochette | texte | type | durée | « + » : chaque info reste dans sa colonne, qu'elle soit vide ou non */
+.sp-biblio .sp-liste li:not(.sp-section):not(.sp-vide) { grid-template-columns: 38px minmax(0, 1fr) 26px 40px 24px; }
+.sp-liste .ty { display: flex; justify-content: center; }
+.sp-liste .d { display: block; text-align: right; font-variant-numeric: tabular-nums; }
+.sp-liste .pc { display: flex; justify-content: center; }
+.sp-liste .ty em { margin: 0; }
+.sp-liste .ty em { padding: 1px 4px; border-radius: 2px; background: var(--carre, #171513); color: var(--carre-txt, #f4efe3); opacity: .9; font: normal 700 9px/1.5 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+
+.sp-biblio .sp-liste li.rond .sp-pochette { border-radius: 50%; }
+.sp-biblio .sp-liste li.sp-nav { cursor: pointer; opacity: .75; transition: opacity .2s ease, color .2s ease; }
+.sp-biblio .sp-liste li.sp-nav:hover { opacity: 1; color: var(--accent); }
+.sp-biblio .sp-liste li.sp-section { box-shadow: inset 0 -1px 0 var(--papier-ligne); }
+
+.sp-liste .sp-plus { flex: none; width: 24px; min-width: 24px; height: 24px; margin: 0; aspect-ratio: 1; }
+.sp-liste .pc { width: 24px; }
+
+.sp-vu.on { opacity: 1; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* nouveautés : filtres par genre (même famille que les pastilles SG / EP / AL) */
+.sp-chips { display: flex; gap: 5px; overflow-x: auto; padding: 4px 0 5px; scrollbar-width: none; }
+.sp-chips::-webkit-scrollbar { display: none; }
+.sp-chips[hidden] { display: none; }
+.sp-chips button { flex: none; padding: 1px 7px; border: 0; border-radius: 2px; background: color-mix(in srgb, var(--carre, #171513) 22%, transparent); color: inherit; font: 700 9px/1.6 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.sp-chips button:hover { background: color-mix(in srgb, var(--carre, #171513) 40%, transparent); }
+.sp-chips button.actif { background: var(--carre, #171513); color: var(--carre-txt, #f4efe3); }
+.sp-biblio .sp-onglets { gap: 9px; font-size: 13px; }
+
+.sp-chips { cursor: grab; user-select: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
+.sp-chips.prise { cursor: grabbing; }
+.sp-chips button { cursor: inherit; }
+
+/* polices inversées : l'artiste au feutre (Marker, un peu plus petit), le titre en écriture normale */
+.sp-liste .t { font: 600 14px/1.7 system-ui, "Segoe UI", sans-serif; }
+.sp-liste .t i { font: normal 12.5px/1.7 "Marker", cursive; opacity: .75; margin-right: 9px; letter-spacing: 0; }
+.sp-liste .t b { font: 600 14px/1.7 system-ui, "Segoe UI", sans-serif; }
+.sp-liste li.rond .t b { font: normal 15px/1.7 "Marker", cursive; }   /* une ligne d'artiste : son nom est le « feutre » */
+/* titres : l'ancienne écriture de l'artiste (système, graisse 700), en plus petit */
+.sp-liste .t, .sp-liste .t b { font: 700 12px/1.8 system-ui, "Segoe UI", sans-serif; letter-spacing: .01em; }
+.sp-liste .t i { font: normal 12.5px/1.8 "Marker", cursive; }
+
+/* même largeur que le tiroir du haut (456 px) ; boutons : texte + icône, ou icône seule (classe sp-ico sur le tiroir) */
+.sp-bouton svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.sp-bouton #sp-connexion svg, #sp-connexion svg { fill: none; }
+.tiroir.bas.sp-ico .sp-bouton { width: 38px; height: 38px; padding: 0; justify-content: center; border-radius: 50%; }
+.tiroir.bas.sp-ico .sp-bouton svg { width: 20px; height: 20px; }
+.tiroir.bas.sp-ico .sp-txt { display: none; }
+/* contraste inversé : l'artiste (feutre) est le plus foncé, le titre un ton plus clair, comme l'ancien « Rihanna » */
+.sp-liste .t i { opacity: 1; }
+.sp-liste .t b { opacity: .62; transition: opacity .2s ease; }
+.sp-liste li:hover .t b, .sp-liste li.choisi .t b, .sp-liste li.en-cours .t b { opacity: 1; }
+.sp-liste li.rond .t b { opacity: 1; }
+/* titres : italique, graisse plus légère */
+.sp-liste .t b { font-style: italic; font-weight: 400; font-size: 12.5px; }
+.sp-liste li.rond .t b { font-style: normal; }
+/* titres : la police feutre (Marker) elle aussi, en italique, un ton plus clair que l'artiste */
+.sp-liste .t, .sp-liste .t b { font-family: "Marker", cursive; font-weight: normal; letter-spacing: 0; }
+.sp-liste .t b { font-style: italic; font-size: 13px; line-height: 1.8; }
+
+/* nom d'artiste cliquable : sa page ; le titre sélectionné prend la couleur d'accent du skin (différente de celle de l'artiste) */
+.sp-art { cursor: pointer; transition: color .2s ease; text-decoration: underline transparent; text-underline-offset: 3px; }
+.sp-art:hover { color: var(--accent); text-decoration-color: currentColor; }
+.sp-liste .t b { font-size: 12px; }
+.sp-liste li.choisi .t b, .sp-liste li.en-cours .t b { color: var(--accent); opacity: 1; }
+
+/* l'artiste de l'étiquette : un lien (survol : couleur d'accent) */
+.tags .sp-art { cursor: pointer; }
+
+/* colonnes resserrées : plus de place pour le texte */
+.sp-biblio .sp-liste li:not(.sp-section):not(.sp-vide) { grid-template-columns: 38px minmax(0, 1fr) 22px 31px 20px; gap: 7px; padding: 0 3px; }
+.sp-liste .d { font-size: 10.5px; letter-spacing: -.01em; }
+.sp-liste .ty em { font-size: 8px; padding: 1px 3px; letter-spacing: .06em; }
+.sp-liste .sp-plus, .sp-liste .pc { width: 20px; min-width: 20px; }
+.sp-liste .sp-plus { height: 20px; }
+.sp-plus svg { width: 12px; height: 12px; }
+.sp-biblio .sp-liste { padding-right: 4px; }
+
+/* chaque artiste de l'étiquette : son propre lien */
+.sp-art-svg { cursor: pointer; transition: fill .2s ease; }
+.sp-art-svg:hover { fill: var(--accent); text-decoration: underline; }
+/* cœur favori : cassette (à gauche de FR) et pochette de gauche */
+#b-coeur { transition: opacity .35s ease; }
+#b-coeur .coeur-ico { fill: none; stroke: var(--carre-txt); stroke-width: 2.4; stroke-linejoin: round; transition: fill .25s ease, stroke .25s ease; }
+#b-coeur:hover .coeur-ico { stroke: #0a0a0a; }
+#b-coeur.aime .coeur-ico { fill: #ff3b4e; stroke: #ff3b4e; }
+.coeur-pochette { position: absolute; z-index: 5; top: 10px; right: 12px; width: 34px; height: 34px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center;
+  opacity: 0; pointer-events: none; transition: opacity .3s ease, transform .25s ease; }
+.coeur-pochette svg { width: 26px; height: 26px; overflow: visible; }
+.coeur-pochette .halo { fill: none; stroke: rgba(0, 0, 0, .42); stroke-width: 4.6; stroke-linejoin: round; }
+.coeur-pochette .trait { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linejoin: round; transition: fill .25s ease, stroke .25s ease; }
+#tiroir-tag.coeurok:hover .coeur-pochette, #tiroir-tag.coeurok .coeur-pochette:focus-visible, #tiroir-tag.coeurok .coeur-pochette.aime { opacity: 1; pointer-events: auto; }
+.coeur-pochette:hover { transform: scale(1.12); }
+.coeur-pochette.aime .trait { fill: #ff3b4e; stroke: #ff3b4e; }
+
+/* cœur sur la vignette d'une ligne : seulement au survol de la pochette, il s'efface sinon pour laisser voir l'image */
+.sp-pochette { position: relative; }
+.sp-coeur-l { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; opacity: 0; transition: opacity .25s ease; }
+.sp-pochette:hover .sp-coeur-l, .sp-coeur-l:focus-visible { opacity: 1; }
+.sp-coeur-l svg { width: 22px; height: 22px; overflow: visible; transition: transform .25s ease; }
+.sp-coeur-l:hover svg { transform: scale(1.18); }
+.sp-coeur-l .halo { fill: none; stroke: rgba(0, 0, 0, .45); stroke-width: 4.6; stroke-linejoin: round; }
+.sp-coeur-l .trait { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linejoin: round; transition: fill .25s ease, stroke .25s ease; }
+.sp-coeur-l.aime .trait { fill: #ff3b4e; stroke: #ff3b4e; }
+
+/* ligne de bibliothèque : le titre d'abord, les artistes dessous en plus petit (polices du projet) */
+.sp-biblio .sp-liste li:not(.sp-section):not(.sp-vide) { height: 46px; }
+.sp-liste .t { display: flex; flex-direction: column; justify-content: center; padding: 0; line-height: 1; overflow: hidden; }
+.sp-liste .t > b, .sp-liste .t > i { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0; }
+.sp-liste .t > b { font: italic normal 13px/1.45 "Marker", cursive; }
+.sp-liste .t > i { font: normal 10.5px/1.5 "Marker", cursive; opacity: 1; letter-spacing: 0; }
+.sp-liste .t > i small { display: inline; margin-left: 6px; font: 10px system-ui, sans-serif; opacity: .6; }
+.sp-liste li.rond .t > b { font-style: normal; font-size: 15px; }
+/* cœur de vignette : plus petit, plus discret */
+.sp-coeur-l svg { width: 15px; height: 15px; }
+.sp-coeur-l .halo { stroke-width: 5.2; stroke: rgba(0, 0, 0, .38); }
+.sp-coeur-l .trait { stroke-width: 2.6; }
+/* onglets : des icônes parlantes, « Playlists » et « New » en texte */
+.sp-onglets button.ico { padding: 0 3px 2px; display: grid; place-items: center; }
+.sp-onglets button.ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.sp-biblio .sp-onglets { gap: 12px; align-items: center; }
+/* encoche du bas : petite sœur de celle du haut */
+.trap-bas { cursor: pointer; }
+.trap-bas .trap-ligne { fill: none; stroke: var(--coque-bord); stroke-width: 1.4; stroke-linejoin: round; }
+.trap-bas .chev { fill: none; stroke: var(--ico-repos); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 50%; transition: transform .35s ease, stroke .2s ease; }
+.trap-bas:hover .chev, .trap-bas:focus-visible .chev { stroke: var(--accent); }
+.trap-bas.ouvert .chev { transform: rotate(180deg); }
+.trap-bas:focus-visible { outline: none; }
+
+/* page d'un artiste : retour, photo ronde et nom, dans la barre d'onglets */
+.sp-tete-art { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1 1 0; margin-left: 2px; }
+.sp-tete-art[hidden] { display: none; }
+.sp-onglets .sp-retour-art { opacity: .75; border-bottom: 0; padding: 0 2px; display: grid; place-items: center; flex: none; }
+.sp-onglets .sp-retour-art:hover { opacity: 1; color: var(--accent); }
+.sp-retour-art svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.sp-avatar { flex: none; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, currentColor 18%, transparent) center / cover no-repeat; display: grid; place-items: center; font: 12px "Marker", cursive; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.sp-art-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 14px/1.4 "Marker", cursive; }
+
+#b-coeur:focus, #b-sp-bas:focus, #logo-sp:focus, .trap-bas:focus, .trap-haut:focus { outline: none; }
+#b-coeur:focus-visible rect.carre { fill: var(--accent); }
+
+/* titres de section (Titres populaires, Discographie…) : bandeau pastel dans la couleur d'accent du skin, texte centré dans la hauteur */
+.sp-biblio .sp-liste li.sp-section { display: flex; align-items: center; height: 24px; padding: 0 9px; margin: 3px 0 1px; border-radius: 4px; opacity: 1; line-height: 1;
+  background: color-mix(in srgb, var(--accent) 17%, var(--papier)); color: color-mix(in srgb, currentColor 72%, transparent); box-shadow: none; }
+.sp-biblio .sp-liste li.sp-section:first-child { margin-top: 4px; }
+
+/* cœur d'un projet (album, EP, single) : vert Spotify ; celui d'un titre reste rouge */
+.coeur-pochette.projet.aime .trait, .sp-coeur-l.projet.aime .trait { fill: #1ed760; stroke: #1ed760; }
+
+/* menus : l'entrée choisie change de couleur (accent du skin), plus de soulignement */
+.sp-onglets button, .sp-onglets button.actif { border-bottom: 0; transition: opacity .2s ease, color .25s ease; }
+.sp-onglets button.actif { opacity: 1; color: var(--onglet-actif, var(--accent)); }
+.sp-art-svg:hover { text-decoration: none; }
+.sp-art:hover { text-decoration-color: transparent; }
+
+/* onglets : ceux qui ne sont pas choisis sont plus gris et un peu plus discrets ; l'actif prend toute la couleur (le cœur se remplit) */
+.sp-onglets button:not(.actif) { color: color-mix(in srgb, currentColor 42%, #8a8a8a); opacity: .9; }
+.sp-onglets button:not(.actif):hover, .sp-onglets button:not(.actif):focus-visible { color: color-mix(in srgb, currentColor 75%, #8a8a8a); opacity: 1; }
+.sp-onglets button.ico svg { transition: fill .25s ease, stroke-width .25s ease; }
+.sp-onglets button.ico.actif svg { stroke-width: 2.6; }
+.sp-onglets button[data-v="likes"].actif svg { fill: currentColor; }
+
+/* noms d'artiste cliquables : au repos un ton plus gris, au survol la couleur choisie pour être lisible sur chaque skin + le trait dessous (jamais la même couleur qu'au repos) */
+.sp-art { cursor: pointer; color: color-mix(in srgb, currentColor 70%, #8a8a8a); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; text-decoration-thickness: 1.5px; transition: color .2s ease, text-decoration-color .2s ease; }
+.sp-art:hover, .sp-art:focus-visible { color: var(--lien, var(--accent)); text-decoration-color: currentColor; }
+.sp-art-svg { fill: color-mix(in srgb, var(--encre) 80%, #8a8a8a); text-underline-offset: 4px; transition: fill .2s ease; }
+.sp-art-svg:hover { fill: var(--lien-cass, var(--encre)); text-decoration: underline; }
+
+/* pas de trait sous les noms d'artiste : seul le changement de couleur indique le survol */
+.sp-art, .sp-art:hover, .sp-art:focus-visible, .sp-art-svg, .sp-art-svg:hover { text-decoration: none; }
+
+/* titre aimé : le bouton de la cassette passe sur fond sombre pour que le cœur rouge se voie sur tous les skins (même sur un bouton rose ou rouge) */
+#b-coeur.aime rect.carre, #b-coeur.aime:hover rect.carre, #b-coeur.aime:focus-visible rect.carre { fill: #1b1215; stroke: #ffffff; stroke-opacity: .28; stroke-width: 1; }
+#b-coeur.aime .coeur-ico, #b-coeur.aime:hover .coeur-ico { fill: #ff4d63; stroke: #ff4d63; }
+
+/* noms d'artiste : repos grisé, survol dans la couleur du skin (surchargeable par skin : --lien-repos, --lien-hover) */
+.sp-art { color: var(--lien-repos, color-mix(in srgb, currentColor 66%, #8a8a8a)); }
+.sp-art:hover, .sp-art:focus-visible { color: var(--lien-hover, var(--lien, var(--accent))); }
+.sp-art-svg { fill: var(--lien-repos, color-mix(in srgb, var(--encre) 78%, #8a8a8a)); }
+.sp-art-svg:hover { fill: var(--lien-hover, var(--lien-cass, var(--encre))); }
+
+/* plein écran : quand la barre se retire, le petit logo Spotify en haut à droite s'efface aussi ; il revient avec elle */
+#lecteur.grand.repos .sp-retour { opacity: 0; pointer-events: none; }
+#lecteur.grand .sp-retour { transition: opacity .6s cubic-bezier(.2, .8, .2, 1), background .25s ease, transform .25s ease; }
+
+/* le bouton en haut à droite de la bibliothèque : barres de l'afficheur, ou écran de cinéma quand un film est en cours */
+.sp-vu .i-film { display: none; }
+body.mode-video .sp-vu .i-film { display: block; }
+body.mode-video .sp-vu .i-vu { display: none; }
+
+/* plein écran et fenêtre détachée : le petit logo Spotify n'a pas d'utilité (la bibliothèque vit dans le tiroir de la cassette) */
+#lecteur.grand .sp-retour { display: none; }
+.sp-compte .sp-avatar { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; color: inherit; }   /* le compte : une initiale cerclée, de la couleur du texte (lisible sur tous les designs) */
