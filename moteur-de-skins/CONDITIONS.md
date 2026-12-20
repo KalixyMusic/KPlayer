@@ -1,5 +1,7 @@
 # Conditions de KPlayer : « quand… alors… » (v1 du 12/12/2026)
 
+[English version](BUTTON-STATES.md)
+
 Relevé de ce qui a été construit et validé avec l'utilisateur, complété par le code. Chaque ligne = un déclencheur, une
 condition, l'effet, et ce qui se passe **si on refait le même geste** (règle d'or : chaque bouton a ses états complets).
 Les mentions « à confirmer » ont été vérifiées dans le code le 12/12/2026 ; il en reste quelques-unes, marquées comme telles.

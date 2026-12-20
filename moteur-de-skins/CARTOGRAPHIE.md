@@ -1,5 +1,7 @@
 # Cartographie des commandes de KPlayer (v1 du 12/12/2026)
 
+[English version](CONTROLS-MAP.md)
+
 Relevé du code (`index.html`, `app.js`, `video.js`, `spotify.js`). Sert de base au moteur de skins : chaque ligne
 sera un **rôle** qu'un skin peut placer où il veut. Les mentions « à confirmer » seront vérifiées à l'étape 1.
 

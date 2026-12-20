@@ -36,4 +36,4 @@ Variables utiles :
 - **`tailles`** : les tailles de fenêtre que l'appli demande (design, miniature, vidéo détachée).
 - **`erreurs`** : les erreurs JavaScript. **Doit être vide.**
 
-Ce banc ne voit pas ce qui dépend du système : vrai glisser-déposer, Retina, déplacement de la fenêtre d'un écran à l'autre, double-clic sur un fichier dans le Finder. Ces points-là se vérifient dans l'appli compilée (liste `TESTS.md`).
+Ce banc ne voit pas ce qui dépend du système : vrai glisser-déposer, Retina, déplacement de la fenêtre d'un écran à l'autre, double-clic sur un fichier dans le Finder. Ces points-là se vérifient dans l'appli compilée (liste `TESTS-FR.md`).

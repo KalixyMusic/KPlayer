@@ -79,4 +79,4 @@ Before releasing a design, run `node outils-test/test-lisibilite.js captures <de
 ## Share a design
 Compress the design's folder into a single `.zip` file (the files at the root of the zip, or the design's folder inside it). In the K-Player: MENU, then Import, then "A design", and choose the `.zip`. It is unpacked into `Documents\KPlayer2\skins\<name>`: the name is the folder's name in the zip, otherwise the file's name. A folder copied by hand into `Documents\KPlayer2\skins` is loaded too, at the next start.
 
-Reference files for the rest of the engine (French): [CARTOGRAPHIE.md](CARTOGRAPHIE.md) (map of every control) and [CONDITIONS.md](CONDITIONS.md) (button states).
+Reference files for the rest of the engine: [CONTROLS-MAP.md](CONTROLS-MAP.md) (map of every control) and [BUTTON-STATES.md](BUTTON-STATES.md) (what each button does, click after click).

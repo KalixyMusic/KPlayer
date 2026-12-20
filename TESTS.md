@@ -1,57 +1,54 @@
-# KPlayer 2 — liste de tests dans l'appli compilée (Windows et Mac)
+# KPlayer 2 — test list for the compiled app (Windows and Mac)
 
-Ces points ne peuvent être vérifiés que dans l'appli compilée. Ils reprennent les bugs vus après la compilation de la v1. Coche chaque ligne ; note précisément ce qui ne va pas (design utilisé, étapes, capture d'écran).
+[Version française](TESTS-FR.md)
 
-## 1. Premier lancement
-- [ ] Le lecteur apparaît **au centre de l'écran**, pas en bas ni à moitié hors de l'écran.
-- [ ] Le morceau de démo « Silver Medal » (Kalixy) est dans la playlist, avec sa **pochette** et ses **tags** (artiste, titre).
-- [ ] Le lecteur n'est **pas** épinglé au premier plan.
-- [ ] L'icône de l'appli (barre des tâches / Dock) est le logo noir et blanc : K inversé + rond, dans le carré noir.
+These points can only be checked in the compiled app (the web preview and the test bench in `outils-test/` cannot see them). Tick each line; write down exactly what goes wrong (design used, steps, screenshot).
 
-## 2. Fenêtre
-- [ ] Attraper le lecteur ailleurs que sur un bouton le déplace. La main n'apparaît que là où l'on peut attraper.
-- [ ] On peut le poser n'importe où, **y compris sur un 2e écran**, et il reste où on l'a lâché.
-- [ ] Les clics **à côté** du lecteur arrivent au bureau ou aux autres fenêtres. Les clics **sur** le lecteur, ses tiroirs, la télé, la cartouche, le boîtier et le tiroir Spotify ne traversent jamais.
-- [ ] Les coins (poignées) agrandissent et réduisent le lecteur en douceur. À 150 %, avec tous les tiroirs ouverts, rien n'est coupé.
-- [ ] En changeant de design (vis / menu), la fenêtre s'adapte et le lecteur ne saute pas.
-- [ ] Le bouton « premier plan » épingle, puis désépingle au 2e clic.
-- [ ] Fermer : la croix demande un 2e clic, puis l'appli se ferme.
+## 1. First launch
+- [ ] The player appears **in the middle of the screen**, not at the bottom or half off the screen.
+- [ ] The demo track "Silver Medal" (Kalixy) is in the playlist, with its **cover** and **tags** (artist, title).
+- [ ] The player is **not** pinned on top.
+- [ ] The app icon (taskbar / Dock) is the black and white logo: reversed K + circle, in the black square.
 
-## 3. Miniature (bouton Réduire)
-- [ ] La miniature va dans le coin en bas à droite, avec l'étiquette du titre **entièrement visible**.
-- [ ] Elle se déplace partout, sur les deux écrans, et ne saute pas quand on la lâche.
-- [ ] Au survol : barre précédent / lecture / suivant / volume. Le bouton central (ou un double-clic) rend la taille normale, à la même place qu'avant.
+## 2. Window
+- [ ] Grabbing the player anywhere but on a button moves it. The hand cursor only appears where it can be grabbed.
+- [ ] It can be dropped anywhere, **including on a 2nd screen**, and stays where it was dropped.
+- [ ] Clicks **next to** the player reach the desktop or other windows. Clicks **on** the player, its drawers and the Spotify drawer never go through.
+- [ ] The corner handles make the player bigger and smaller smoothly. At 150 %, with every drawer open, nothing is cut.
+- [ ] When switching designs, the window adapts and the player does not jump.
+- [ ] The "always on top" button pins, then unpins on the 2nd click.
+- [ ] Close: the cross asks for a 2nd click, then the app closes.
 
-## 4. Sons
-- [ ] Double-clic sur un MP3 dans l'explorateur / le Finder : il remplace la liste et se lance (y compris quand l'appli est déjà ouverte).
-- [ ] Glisser un fichier ou un dossier sur le lecteur : il remplace la liste et se lance. Le glisser **dans la liste ouverte** : il s'ajoute à l'endroit du trait.
-- [ ] Pochette, tags, et retournement de la carte (designs cassette).
-- [ ] Une seule source joue à la fois (fichier, vidéo, Spotify).
-- [ ] La molette sur une liste fait défiler la liste ; elle ne change **jamais** le volume.
+## 3. Mini mode (Minimize button)
+- [ ] The thumbnail goes to the bottom-right corner, with its title label **fully visible**.
+- [ ] It can be moved anywhere, on both screens, and does not jump when released.
+- [ ] On hover: previous / play / next / volume bar. The middle button (or a double-click) brings back the normal size, in the same place as before.
 
-## 5. Vidéo
-- [ ] Une vidéo se lance dans le tiroir du haut. Si un autre panneau était ouvert (bibliothèque Spotify, menu), la vidéo prend sa place.
-- [ ] Plein écran, puis bouton « détacher » : une fenêtre aux proportions du film, déplaçable, redimensionnable par les 4 coins **sans déformation** ; la croix la renvoie au lecteur.
-- [ ] Bouton i (en plein écran) : la fiche du film apparaît (cassette VHS 3D, ou cartouche pour la manette).
-- [ ] Sous-titres et pistes audio : menus dans le style du design.
-- [ ] Une vidéo que le système ne sait pas lire (ex. HEVC) affiche un message clair.
+## 4. Sound
+- [ ] Double-click an MP3 in Explorer / Finder: it replaces the list and starts (also when the app is already open).
+- [ ] Drag a file or folder onto the player: it replaces the list and starts. Drag it **into the open list**: it is added where the line shows.
+- [ ] Cover, tags, and flipping the card.
+- [ ] Only one source plays at a time (file, video, Spotify).
+- [ ] The mouse wheel on a list scrolls the list; it **never** changes the volume.
 
-## 6. Spotify (compte Premium)
-- [ ] Le logo Spotify ouvre le tiroir de connexion (gris), puis la bibliothèque une fois connecté (vert). Un re-clic referme.
-- [ ] La connexion s'ouvre dans le navigateur, puis l'appli reprend la main toute seule.
-- [ ] Recherche, artistes cliquables, coups de cœur, lecture.
+## 5. Video
+- [ ] A video starts in the top drawer. If another panel was open (Spotify library, menu), the video takes its place.
+- [ ] Fullscreen, then the "detach" button: a window with the video's proportions, movable, resizable by its 4 corners **without distortion**; the cross sends it back to the player.
+- [ ] "i" button (in fullscreen): the video info card appears (3D VHS box, or the design's own).
+- [ ] Subtitles and audio tracks: menus in the design's style.
+- [ ] A video the system cannot play (e.g. HEVC) shows a clear message.
+
+## 6. Spotify (Premium account)
+- [ ] The Spotify logo opens the sign-in drawer (grey), then the library once connected (green). A second click closes it.
+- [ ] Sign-in opens in the browser, then the app takes over again on its own.
+- [ ] Search, clickable artists, liked songs, playback.
 
 ## 7. Designs
-- [ ] Les 5 designs intégrés défilent. Importer un inédit (MENU, puis Importer, puis « Un design », fichier `designs-inedits/a-importer/Manette-retro.zip`) : il se charge tout de suite et reste au redémarrage.
-- [ ] Pour chaque design : Pour chacun : polices correctes (Orbitron pour la manette), aucun texte rogné, aucune ombre bizarre, barres de défilement maison.
-- [ ] **Manette** :
-  - les flèches ouvrent les tiroirs, et la flèche s'éclaircit quand son tiroir est ouvert ;
-  - MENU / LECTURE / PAUSE fonctionnent ;
-  - les 6 chaînes de la télé, POWER et CH -/+ marchent ; en vidéo, l'afficheur indique VIDÉO et les flèches font -10 s / +10 s ;
-  - une image peut être chargée, recadrée et validée dans le boîtier.
-- [ ] Importer un design depuis un dossier (vis / menu → « Un design… ») : il apparaît sans redémarrer.
-- [ ] Les 7 langues : rien ne déborde (ex. « Toujours au premier plan » sur une ligne).
+- [ ] The 5 built-in designs cycle. Import an extra design (MENU, then Import, then "A design", a file from `designs-inedits/a-importer/`): it loads at once and is still there after a restart.
+- [ ] For each design: correct fonts, no cut-off text, no odd shadows, custom scrollbars.
+- [ ] Import a design from a folder: it appears without restarting.
+- [ ] The 7 languages: nothing overflows (e.g. "Always on top" on one line).
 
-## 8. Système
-- [ ] Windows : les icônes des fichiers .mp3 associés sont les bonnes. Si l'ancien logo reste affiché, vide le cache des icônes (`ie4uinit -show`).
-- [ ] Mac : double-clic sur un .mp3 avec « Ouvrir avec » → KPlayer 2.
+## 8. System
+- [ ] Windows: the icons of associated .mp3 files are the right ones. If the old logo is still shown, clear the icon cache (`ie4uinit -show`).
+- [ ] Mac: double-click a .mp3 with "Open with" → KPlayer.
