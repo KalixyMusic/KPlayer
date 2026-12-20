@@ -6,7 +6,7 @@
 
 ![KPlayer, design Lueur](docs/images/kplayer-lueur.jpg)
 
-> État : v2.0. Windows et macOS (puces Apple), construit avec Tauri. Gratuit et open source.
+> État : v2.0 pour Windows. La version macOS (puces Apple) arrive bientôt. Construit avec Tauri. Gratuit et open source.
 
 ## L'histoire
 
@@ -39,7 +39,7 @@ Et parce que chacun a ses goûts, l'habillage est entièrement libre. KPlayer es
 - **Il se souvient.** Playlist, morceau, seconde exacte, volume : tout reprend là où tu t'étais arrêté.
 - **Audio et vidéo.** Tes MP3, FLAC, MP4, MKV… dans le même lecteur, avec sous-titres et plein écran.
 - **Spotify en option.** Avec un compte Premium, ta bibliothèque Spotify dans le lecteur.
-- **7 langues, Windows et Mac.**
+- **7 langues.** Windows aujourd'hui, Mac bientôt.
 
 ## En images
 
@@ -138,7 +138,7 @@ npm run dev        # mode test
 npm run maquette   # maquette web sur http://localhost:8790, Node seul
 ```
 
-Sur Mac (puces Apple), la même commande `npm run build` crée l'appli et le `.dmg` dans `src-tauri/target/release/bundle/` (prérequis : Xcode Command Line Tools).
+Sur Mac (puces Apple, version en test), la même commande `npm run build` crée l'appli et le `.dmg` dans `src-tauri/target/release/bundle/` (prérequis : Xcode Command Line Tools).
 
 ## Créer ton design
 
