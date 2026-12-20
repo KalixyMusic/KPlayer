@@ -1,5 +1,7 @@
 # Banc « faux exe » : trouver les bugs de l'appli avant de compiler
 
+[English version](README.md)
+
 Ce banc fait tourner le **vrai code de l'appli** (celui de la branche `if (T)` d'`app.js`) dans un navigateur, en remplaçant `window.__TAURI__` par un faux :
 - `setSize` change vraiment la taille de la page ;
 - les zones envoyées à Rust sont relevées ;
