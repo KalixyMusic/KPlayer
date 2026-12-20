@@ -138,11 +138,11 @@ npm run dev        # test mode
 npm run maquette   # web mock-up on http://localhost:8790, Node only
 ```
 
-macOS notes are in [CLAUDE.md](CLAUDE.md) (not yet tested).
+On a Mac (Apple Silicon), the same `npm run build` creates the app and the `.dmg` in `src-tauri/target/release/bundle/` (requires Xcode Command Line Tools).
 
 ## Make your own design
 
-A design is a folder: `skins/<name>/skin.css` (colour variables and rules), and optionally `skin.json`, `pochette.svg` and `skin.js`. In the Windows app, drop it in `Documents\KPlayer\skins\<name>\` and restart. Details are in [LISEZMOI-APPLI.md](LISEZMOI-APPLI.md) (French).
+A design is a small folder: `skin.css` (colours and styles), and optionally `skin.json` (dimensions, position of the controls), `skin.svg` (the drawing), `skin.js` and its fonts. No compiling: zip the folder, then in the K-Player: MENU, Import, "A design". Full guide: [GUIDE-CREATORS.md](moteur-de-skins/GUIDE-CREATORS.md).
 
 ## Credits
 

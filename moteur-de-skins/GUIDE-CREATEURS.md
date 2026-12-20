@@ -1,6 +1,8 @@
 # Créer un design (skin) KPlayer 2 — guide
 
-Un design est un dossier posé dans `Documents\KPlayer2\skins\<nom>\` (ou importé avec la vis en haut à gauche → « Un design… »). **Aucune compilation n'est nécessaire.**
+[English version](GUIDE-CREATORS.md)
+
+Un design est un dossier posé dans `Documents\KPlayer2\skins\<nom>\` (ou importé en `.zip` : MENU, puis Importer, puis « Un design »). **Aucune compilation n'est nécessaire.**
 
 ## Les fichiers
 
@@ -53,18 +55,18 @@ Un design peut régler sa miniature avec deux variables CSS sur `#lecteur.mini` 
 Fermer et réduire (visibles, dans le style du skin) · détacher, agrandir, volume · son coupé : l'icône reste colorée · croix de la fenêtre rouge au survol (`window.KPRetour = ''` = aucune info-bulle) · état allumé de chaque bouton · plein écran vidéo sans cadre ni vis · fiche du film assortie (bouton « rentrer » bien visible) · ombres parasites · rectangles d'un même bloc de même largeur · textes traduits · liens qui changent de couleur au survol · miniature avec un bouton pour la réagrandir.
 
 ## Afficheurs personnalisés (tiroir du haut en mode musique)
-Dans `skin.js` : `const retirer = window.__kp.nouvelAfficheur('mon-nom', ({ g, W, H, freq }) => { /* dessiner une image sur g */ });` (`freq` = spectre 0-255, rafraîchi à chaque image ; renvoie une fonction de rangement à appeler dans le nettoyage). Lister le nom dans `skin.json` → `"afficheurs": ["mon-nom", "led"]` : le premier est celui de départ, un clic sur l'écran passe au suivant. Exemple complet : `skins/manette/skin.js` (pixel art sur une image de 214 x 75 agrandie sans lissage).
+Dans `skin.js` : `const retirer = window.__kp.nouvelAfficheur('mon-nom', ({ g, W, H, freq }) => { /* dessiner une image sur g */ });` (`freq` = spectre 0-255, rafraîchi à chaque image ; renvoie une fonction de rangement à appeler dans le nettoyage). Lister le nom dans `skin.json` → `"afficheurs": ["mon-nom", "led"]` : le premier est celui de départ, un clic sur l'écran passe au suivant.
 
 ## Règle des textes : jamais « cassette »
 Un design n'est pas forcément une cassette (manette, platine, console…). Les phrases, info-bulles et menus de l'appli disent « K-Player », jamais « la cassette » ou « la K7 ». À vérifier à chaque nouvelle phrase, et dans les 6 fichiers de `langues/`.
 
 ## Fonction retirée = tout retirer
-Si un design supprime une fonction (ex. retourner la pochette), retirer aussi son info-bulle (`title`, `data-aide`, `aria-label`), son rôle de bouton, son curseur « main » et son accès au clavier, puis les remettre dans la fonction de rangement du `skin.js`. Exemple : `skins/manette/skin.js` (pochette `#carte`).
+Si un design supprime une fonction (ex. retourner la pochette), retirer aussi son info-bulle (`title`, `data-aide`, `aria-label`), son rôle de bouton, son curseur « main » et son accès au clavier, puis les remettre dans la fonction de rangement du `skin.js`.
 
 ## Menus sous-titres / audio (plein écran)
 Ce sont des `.menu-cc` posés dans le `body` : un design peut les restyler avec `.menu-cc { … }` (police, fond, couleurs) et mettre `window.KPMenuDroit = true` dans son `skin.js` pour des étiquettes bien droites (sans inclinaison). Penser à retirer l'indicateur dans la fonction de rangement.
 
-- **Lecture sans musique** : par défaut une petite fiche d'import s'ouvre au-dessus du bouton. Un design peut la remplacer en définissant `window.KPImportVide = () => { … }` dans son skin.js (et la supprimer dans son rangement). Ex. : la manette ouvre son MENU.
+- **Lecture sans musique** : par défaut une petite fiche d'import s'ouvre au-dessus du bouton. Un design peut la remplacer en définissant `window.KPImportVide = () => { … }` dans son skin.js (et la supprimer dans son rangement).
 
 ## Zones cliquables dans l'appli (data-kp-zone)
 Dans l'appli, la fenêtre est transparente : hors du lecteur, les clics vont au bureau. Les zones « solides » sont le dessin, les tiroirs peints (fond non transparent), leurs cartes, l'écran, la miniature et les menus. Si ton design ajoute un élément visible ailleurs (une antenne, un objet posé à côté…), ajoute-lui l'attribut `data-kp-zone` : il arrêtera la souris. Vérifie avec le banc `outils-test/` (liste « trous » vide).
