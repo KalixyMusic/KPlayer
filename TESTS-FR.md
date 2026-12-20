@@ -1,4 +1,4 @@
-# KPlayer 2 — liste de tests dans l'appli compilée (Windows et Mac)
+# KPlayer 2 — liste de tests dans l'appli compilée
 
 [English version](TESTS.md)
 
@@ -8,7 +8,7 @@ Ces points ne peuvent être vérifiés que dans l'appli compilée. Ils reprennen
 - [ ] Le lecteur apparaît **au centre de l'écran**, pas en bas ni à moitié hors de l'écran.
 - [ ] Le morceau de démo « Silver Medal » (Kalixy) est dans la playlist, avec sa **pochette** et ses **tags** (artiste, titre).
 - [ ] Le lecteur n'est **pas** épinglé au premier plan.
-- [ ] L'icône de l'appli (barre des tâches / Dock) est le logo noir et blanc : K inversé + rond, dans le carré noir.
+- [ ] L'icône de l'appli (barre des tâches) est le logo noir et blanc : K inversé + rond, dans le carré noir.
 
 ## 2. Fenêtre
 - [ ] Attraper le lecteur ailleurs que sur un bouton le déplace. La main n'apparaît que là où l'on peut attraper.
@@ -25,7 +25,7 @@ Ces points ne peuvent être vérifiés que dans l'appli compilée. Ils reprennen
 - [ ] Au survol : barre précédent / lecture / suivant / volume. Le bouton central (ou un double-clic) rend la taille normale, à la même place qu'avant.
 
 ## 4. Sons
-- [ ] Double-clic sur un MP3 dans l'explorateur / le Finder : il remplace la liste et se lance (y compris quand l'appli est déjà ouverte).
+- [ ] Double-clic sur un MP3 dans l'explorateur : il remplace la liste et se lance (y compris quand l'appli est déjà ouverte).
 - [ ] Glisser un fichier ou un dossier sur le lecteur : il remplace la liste et se lance. Le glisser **dans la liste ouverte** : il s'ajoute à l'endroit du trait.
 - [ ] Pochette, tags, et retournement de la carte (designs cassette).
 - [ ] Une seule source joue à la fois (fichier, vidéo, Spotify).
@@ -51,4 +51,3 @@ Ces points ne peuvent être vérifiés que dans l'appli compilée. Ils reprennen
 
 ## 8. Système
 - [ ] Windows : les icônes des fichiers .mp3 associés sont les bonnes. Si l'ancien logo reste affiché, vide le cache des icônes (`ie4uinit -show`).
-- [ ] Mac : double-clic sur un .mp3 avec « Ouvrir avec » → KPlayer 2.

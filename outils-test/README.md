@@ -38,4 +38,4 @@ Useful variables:
 - **`erreurs`** (errors): JavaScript errors. **Must be empty.**
 - `test-lisibilite.js` measures every visible text against its real background, in every state: it must end with "Tout est lisible" (all readable).
 
-The bench cannot see what depends on the system: real drag and drop, Retina screens, moving the window between screens, double-clicking a file in Finder. Those are checked in the compiled app (list in `TESTS.md`).
+The bench cannot see what depends on the system: real drag and drop, high-DPI screens, moving the window between screens, double-clicking a file in Explorer. Those are checked in the compiled app (list in `TESTS.md`).

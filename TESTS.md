@@ -1,4 +1,4 @@
-# KPlayer 2 — test list for the compiled app (Windows and Mac)
+# KPlayer 2 — test list for the compiled app
 
 [Version française](TESTS-FR.md)
 
@@ -8,7 +8,7 @@ These points can only be checked in the compiled app (the web preview and the te
 - [ ] The player appears **in the middle of the screen**, not at the bottom or half off the screen.
 - [ ] The demo track "Silver Medal" (Kalixy) is in the playlist, with its **cover** and **tags** (artist, title).
 - [ ] The player is **not** pinned on top.
-- [ ] The app icon (taskbar / Dock) is the black and white logo: reversed K + circle, in the black square.
+- [ ] The app icon (taskbar) is the black and white logo: reversed K + circle, in the black square.
 
 ## 2. Window
 - [ ] Grabbing the player anywhere but on a button moves it. The hand cursor only appears where it can be grabbed.
@@ -25,7 +25,7 @@ These points can only be checked in the compiled app (the web preview and the te
 - [ ] On hover: previous / play / next / volume bar. The middle button (or a double-click) brings back the normal size, in the same place as before.
 
 ## 4. Sound
-- [ ] Double-click an MP3 in Explorer / Finder: it replaces the list and starts (also when the app is already open).
+- [ ] Double-click an MP3 in Explorer: it replaces the list and starts (also when the app is already open).
 - [ ] Drag a file or folder onto the player: it replaces the list and starts. Drag it **into the open list**: it is added where the line shows.
 - [ ] Cover, tags, and flipping the card.
 - [ ] Only one source plays at a time (file, video, Spotify).
@@ -51,4 +51,3 @@ These points can only be checked in the compiled app (the web preview and the te
 
 ## 8. System
 - [ ] Windows: the icons of associated .mp3 files are the right ones. If the old logo is still shown, clear the icon cache (`ie4uinit -show`).
-- [ ] Mac: double-click a .mp3 with "Open with" → KPlayer.
