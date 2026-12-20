@@ -1,0 +1,3 @@
+Le morceau de démo « Silver Medal » (app/demo/) est © Kalixy, tous droits réservés.
+The demo track "Silver Medal" (app/demo/) is © Kalixy, all rights reserved.
+Il n’est pas couvert par la licence MIT du code. / It is not covered by the MIT license.
