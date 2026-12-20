@@ -77,7 +77,7 @@ Avec un compte Premium, ta bibliothèque Spotify s'ouvre dans le tiroir du haut 
 - Reprise là où tu t'es arrêté : playlist, morceau, seconde exacte, volume et modes.
 - Fenêtre sans bordure et transparente ; l'épingle la garde au premier plan. Hors du lecteur, les clics traversent vers le bureau.
 - Bouton Réduire : le lecteur devient une petite vignette dans un coin de l'écran.
-- 5 designs intégrés, d'autres à importer (dossier `designs-inedits/`), et 7 langues (français, anglais, allemand, espagnol, italien, néerlandais, portugais).
+- 5 designs intégrés (d'autres arrivent, à importer en `.zip`), et 7 langues (français, anglais, allemand, espagnol, italien, néerlandais, portugais).
 - Un morceau de démo au premier lancement : « Silver Medal » de Kalixy, déjà dans la playlist. Il n'apparaît qu'une seule fois.
 - Connexion Spotify en option (voir plus bas).
 

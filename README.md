@@ -77,7 +77,7 @@ With a Premium account, your Spotify library opens in the top drawer: search, pl
 - Resumes where you stopped: playlist, track, exact second, volume and modes.
 - Borderless, transparent window; the pin keeps it on top. Outside the player, clicks pass through to the desktop.
 - Minimize button: the player becomes a small thumbnail in a corner of the screen.
-- 5 built-in designs, more to import (`designs-inedits/` folder), and 7 languages (French, English, German, Spanish, Italian, Dutch, Portuguese).
+- 5 built-in designs (more coming, to import as a `.zip`), and 7 languages (French, English, German, Spanish, Italian, Dutch, Portuguese).
 - A demo track on first launch: "Silver Medal" by Kalixy, already in the playlist. It appears only once.
 - Optional Spotify connection (see below).
 

@@ -44,7 +44,7 @@ Ces points ne peuvent être vérifiés que dans l'appli compilée. Ils reprennen
 - [ ] Recherche, artistes cliquables, coups de cœur, lecture.
 
 ## 7. Designs
-- [ ] Les 5 designs intégrés défilent. Importer un inédit (MENU, puis Importer, puis « Un design », un fichier de `designs-inedits/a-importer/`) : il se charge tout de suite et reste au redémarrage.
+- [ ] Les 5 designs intégrés défilent. Importer un design en `.zip` (MENU, puis Importer, puis « Un design ») : il se charge tout de suite et reste au redémarrage.
 - [ ] Pour chaque design : polices correctes, aucun texte rogné, aucune ombre bizarre, barres de défilement maison.
 - [ ] Importer un design depuis un dossier (vis / menu → « Un design… ») : il apparaît sans redémarrer.
 - [ ] Les 7 langues : rien ne déborde (ex. « Toujours au premier plan » sur une ligne).

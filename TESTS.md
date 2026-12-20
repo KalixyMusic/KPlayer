@@ -44,7 +44,7 @@ These points can only be checked in the compiled app (the web preview and the te
 - [ ] Search, clickable artists, liked songs, playback.
 
 ## 7. Designs
-- [ ] The 5 built-in designs cycle. Import an extra design (MENU, then Import, then "A design", a file from `designs-inedits/a-importer/`): it loads at once and is still there after a restart.
+- [ ] The 5 built-in designs cycle. Import a design as a `.zip` (MENU, then Import, then "A design"): it loads at once and is still there after a restart.
 - [ ] For each design: correct fonts, no cut-off text, no odd shadows, custom scrollbars.
 - [ ] Import a design from a folder: it appears without restarting.
 - [ ] The 7 languages: nothing overflows (e.g. "Always on top" on one line).
