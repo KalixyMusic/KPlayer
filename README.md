@@ -150,6 +150,12 @@ KPlayer is inspired by the public work of several authors, thanks to them: see [
 
 Made by **Kalixy**, a music project, as a free tool to share. Skins by artists and designers are welcome.
 
+## Support KPlayer
+
+KPlayer is free and will stay free: no ads, no trackers, no subscription. If you enjoy it, you can buy me a coffee. It helps me keep making music and new designs.
+
+[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/kalixy)
+
 ## License
 
 MIT (see `LICENSE`). It covers the code only: the demo track "Silver Medal" is © Kalixy, all rights reserved.

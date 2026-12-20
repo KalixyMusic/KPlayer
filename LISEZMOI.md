@@ -150,6 +150,12 @@ KPlayer s'inspire du travail public de plusieurs auteurs, merci à eux : voir [C
 
 Fait par **Kalixy**, un projet musical, comme un outil gratuit à partager. Les designs d'artistes et de graphistes sont les bienvenus.
 
+## Soutenir KPlayer
+
+KPlayer est gratuit et le restera : pas de pubs, pas de traceurs, pas d'abonnement. Si tu l'aimes, tu peux m'offrir un café. Ça m'aide à continuer de faire de la musique et de nouveaux designs.
+
+[![Me soutenir sur Ko-fi](https://img.shields.io/badge/Ko--fi-M'offrir%20un%20caf%C3%A9-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/kalixy)
+
 ## Licence
 
 MIT (voir `LICENSE`). Elle couvre le code seulement : le morceau de démo « Silver Medal » est © Kalixy, tous droits réservés.
