@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Mac seulement (ajouté au Info.plist de l'appli par Tauri) : les langues de KPlayer.
+     Sans cette liste, macOS ajoute ses propres lignes de menu en anglais (« Start Dictation… », « AutoFill »…). -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>fr</string>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>fr</string>
+    <string>en</string>
+    <string>es</string>
+    <string>it</string>
+    <string>de</string>
+    <string>nl</string>
+    <string>pt</string>
+  </array>
+</dict>
+</plist>

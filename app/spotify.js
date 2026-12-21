@@ -25,12 +25,12 @@
     const j = await r.json(); if (!r.ok) { const e = new Error(j.error_description || j.error || 'jeton refusé'); e.auth = r.status === 400 || r.status === 401; throw e; }   // e.auth : Spotify refuse vraiment le jeton (révoqué, expiré) ; sinon c'est passager
     ecrire({ scope: j.scope || lire().scope, acces: j.access_token, refresh: j.refresh_token || lire().refresh, fin: Date.now() + (j.expires_in - 60) * 1000 }); return j.access_token;
   }
-  async function jeton() {
+  let rafraichEnCours = null;   // un seul rafraîchissement à la fois : plusieurs appels simultanés attendent le même (sinon Spotify peut refuser le 2e jeton usagé)
+  async function jeton(forcer) {
     const s = lire(); if (!s.acces) throw new Error('non connecté');
-    if (Date.now() < s.fin) return s.acces;
-    // un seul rafraîchissement à la fois : deux demandes en même temps utiliseraient le même ancien jeton, et Spotify refuserait la seconde
-    if (!jeton.enCours) jeton.enCours = demanderJeton({ grant_type: 'refresh_token', refresh_token: s.refresh, client_id: s.id }).finally(() => { jeton.enCours = null; });
-    return jeton.enCours;
+    if (!forcer && Date.now() < s.fin) return s.acces;
+    if (!rafraichEnCours) rafraichEnCours = demanderJeton({ grant_type: 'refresh_token', refresh_token: s.refresh, client_id: s.id }).finally(() => { rafraichEnCours = null; });
+    return rafraichEnCours;
   }
   async function demarrerConnexion(id) {
     const verif = alea(96), etat = alea(16), chall = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verif)));
@@ -40,7 +40,7 @@
     /* appli : le navigateur du système ouvre la page d'autorisation, l'appli écoute le retour sur 127.0.0.1, puis reprend la main */
     const btn = $('#sp-connexion span', bas), msg = $('#sp-msg', bas), etiquette = btn.dataset.lib || btn.innerHTML;
     try {
-      const ecoute = TAURI.invoke('ecouter_spotify'); await new Promise((ok) => setTimeout(ok, 150)); ouvrirLien(url);
+      const ecoute = TAURI.invoke('ecouter_spotify', { etatAttendu: etat });   // seule la réponse qui porte notre « state » est acceptée await new Promise((ok) => setTimeout(ok, 150)); ouvrirLien(url);
       const q = await ecoute; const rep = await retourSpotify(new URLSearchParams(q));
       try { window.__TAURI__.window.getCurrentWindow().setFocus(); } catch (e) {}
       if (rep && rep.erreur) { dire(msg, rep.erreur); btn.innerHTML = etiquette; return; }
@@ -60,26 +60,32 @@
 
   /* ---------- l'API web ---------- */
   async function api(chemin, opts = {}) {
-    const rep = async () => fetch('https://api.spotify.com/v1' + chemin, { ...opts, headers: { Authorization: 'Bearer ' + await jeton(), 'Content-Type': 'application/json' } });
-    let r = await rep(); if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 1500)); r = await rep(); }
+    const rep = async (forcer) => fetch('https://api.spotify.com/v1' + chemin, { ...opts, headers: { Authorization: 'Bearer ' + await jeton(forcer), 'Content-Type': 'application/json' } });
+    let r = await rep();
+    if (r.status === 401) r = await rep(true);   // jeton refusé (révoqué ou périmé plus tôt que prévu) : un rafraîchissement, puis un nouvel essai
+    for (let essai = 0; r.status === 429 && essai < 2; essai++) {   // trop de demandes : on attend le délai indiqué par Spotify (Retry-After, en secondes)
+      const att = Math.min(30, Math.max(1, parseInt(r.headers.get('Retry-After'), 10) || 2));
+      await new Promise((ok) => setTimeout(ok, att * 1000)); r = await rep();
+    }
     if (r.status === 204) return {};
     const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error((j.error && j.error.message) || 'erreur ' + r.status); e.statut = r.status; throw e; } return j;
   }
   const silences = new Map();
-  function silence(sec) {   // fichier son vide (8 kHz, mono, 8 bits) de la bonne durée
-    if (silences.has(sec)) return silences.get(sec);
+  function silence(sec) {   // fichier son vide (8 kHz, mono, 8 bits) de la bonne durée ; 12 au plus en mémoire (chacun pèse environ 1,7 Mo pour 3 min 30)
+    if (silences.has(sec)) { const u = silences.get(sec); silences.delete(sec); silences.set(sec, u); return u; }
+    for (const [k, u] of silences) { if (silences.size < 12) break; if (audio.src === u) continue; URL.revokeObjectURL(u); silences.delete(k); }
     const n = sec * 8000, b = new DataView(new ArrayBuffer(44 + n)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
     w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
     b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true);
     new Uint8Array(b.buffer).fill(128, 44);
-    const u = URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' })); silences.set(sec, u);
-    if (silences.size > 6) { const [k, v] = silences.entries().next().value; silences.delete(k); setTimeout(() => URL.revokeObjectURL(v), 60000); }   // la mémoire ne grossit plus au fil de la journée
-    return u;
+    const u = URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' })); silences.set(sec, u); return u;
   }
+  // l'adresse du silence n'est fabriquée qu'au moment où le titre est joué (getter) : afficher 500 titres ne remplit plus la mémoire
+  const avecSilence = (o) => { delete o.url; Object.defineProperty(o, 'url', { get: () => silence(Math.max(1, Math.round(o.duree || 1))), enumerable: false, configurable: true }); return o; };
   const typeDe = (al) => !al ? 'SG' : al.album_type === 'compilation' ? 'CP' : al.album_type === 'single' ? ((al.total_tracks || 1) >= 4 ? 'EP' : 'SG') : 'AL';
   const LONG = { SG: 'Single', EP: 'EP', AL: 'Album', CP: 'Compilation' };   // Spotify range les EP dans « single » : on les reconnaît à leurs 4 à 6 titres
   const piste = (x) => { const d = Math.max(1, Math.round(x.duration_ms / 1000)), im = x.album && x.album.images || [];
-    return { url: silence(d), nom: x.name, titre: x.name, artiste: x.artists.map((a) => a.name).join(', '), artistes: x.artists.map((a) => ({ id: a.id, name: a.name })), album: x.album && x.album.name || '', pochette: (im[0] || {}).url || '', duree: d, uri: x.uri, spotify: true, type: typeDe(x.album), format: LONG[typeDe(x.album)] || '', annee: ((x.album && x.album.release_date) || '').slice(0, 4) }; };
+    return avecSilence({ nom: x.name, titre: x.name, artiste: x.artists.map((a) => a.name).join(', '), artistes: x.artists.map((a) => ({ id: a.id, name: a.name })), album: x.album && x.album.name || '', pochette: (im[0] || {}).url || '', duree: d, uri: x.uri, spotify: true, type: typeDe(x.album), format: LONG[typeDe(x.album)] || '', annee: ((x.album && x.album.release_date) || '').slice(0, 4) }); };
   const pistesDe = (liste) => liste.map((e) => e && (e.item || e.track || e)).filter((x) => x && x.type === 'track' && x.uri && !x.is_local).map(piste);
 
   /* ---------- le tiroir du bas : connexion ---------- */
@@ -202,7 +208,7 @@
   /* playlists : les plus écoutées depuis la cassette d'abord (puis la plus récente en cas d'égalité) ; celles jamais lancées gardent l'ordre de Spotify, à la suite */
   const coeurs = new Map(), enCours = new Set();
   const RECENTS = 'kp-sp-rec';
-  const recentsLocaux = () => { try { return JSON.parse(localStorage.getItem(RECENTS) || '[]').filter((x) => x.artistes && x.artistes[0] && x.artistes[0].id).map((x) => ({ ...x, url: silence(x.duree), spotify: true })); } catch (e) { return []; } };   // les anciennes entrées sans identifiant d'artiste sont écartées : la liste de Spotify les redonne
+  const recentsLocaux = () => { try { return JSON.parse(localStorage.getItem(RECENTS) || '[]').filter((x) => x.artistes && x.artistes[0] && x.artistes[0].id).map((x) => avecSilence({ ...x, spotify: true })); } catch (e) { return []; } };   // les anciennes entrées sans identifiant d'artiste sont écartées : la liste de Spotify les redonne
   audio.addEventListener('loadstart', () => { const m = K.st.liste[K.st.idx]; if (!m || !m.spotify) return;
     const { url, ...nu } = m; let l = []; try { l = JSON.parse(localStorage.getItem(RECENTS) || '[]'); } catch (e) {}
     l = [nu, ...l.filter((x) => x.uri !== m.uri)].slice(0, 30); localStorage.setItem(RECENTS, JSON.stringify(l)); recents = null; });
@@ -427,7 +433,7 @@
   async function lancerLecteur() {
     const etat = $('#sp-etat', bas), m2 = $('#sp-msg2', bas); etat.textContent = t('Réveil du lecteur…');
     try { await chargerSdk(); } catch (e) { return dire(m2, e.message); }
-    player = new window.Spotify.Player({ name: 'KPlayer', getOAuthToken: (cb) => jeton().then(cb).catch(() => {}), volume: audio.muted ? 0 : audio.volume });
+    player = new window.Spotify.Player({ name: 'KPlayer', getOAuthToken: (cb) => jeton().then(cb).catch((e) => { dire($('#sp-msg', bas), t('Connexion perdue : ') + (e && e.message || e)); }), volume: audio.muted ? 0 : audio.volume });
     player.addListener('ready', ({ device_id }) => { deviceId = device_id; etat.textContent = t('Lecteur prêt : le son sort du K-Player.'); dire(m2, ''); });
     player.addListener('not_ready', () => { deviceId = null; etat.textContent = t('Lecteur hors ligne…'); });
     player.addListener('initialization_error', (e) => dire(m2, e.message));

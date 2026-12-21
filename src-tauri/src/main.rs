@@ -27,6 +27,7 @@ struct Lot {
     dossier: Option<String>,
     playlist: Option<String>,
     pistes: Vec<Piste>,
+    sous: Vec<String>,   // sous-titres (.srt, .vtt) glissés avec les fichiers : la page les charge sur la vidéo en cours
 }
 
 fn ext(p: &Path) -> String {
@@ -77,43 +78,30 @@ fn parcourir(app: &tauri::AppHandle, dir: &Path, prefixe: &str, out: &mut Vec<Pi
     }
 }
 
-// un caractère d'un fichier texte « ANSI » de Windows (Windows-1252 : comme le latin-1, plus ’ œ € … entre 0x80 et 0x9F)
-fn cp1252(c: u8) -> char {
-    const H: [char; 32] = ['€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}',
-        '\u{90}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ'];
-    if (0x80..0xa0).contains(&c) { H[(c - 0x80) as usize] } else { c as char }
-}
-
-// une ligne « file:///… » d'une playlist : en chemin normal, %20 et accents encodés décodés
-fn depuis_url_fichier(l: &str) -> String {
-    let Some(reste) = l.get(..7).filter(|d| d.eq_ignore_ascii_case("file://")).map(|_| &l[7..]) else {
-        return l.to_string();
-    };
-    let o = reste.as_bytes();
-    let mut v = Vec::with_capacity(o.len());
+// « Mon%20titre%C3%A9 » → « Mon titreé » (octets %XX relus en UTF-8)
+fn decoder_pourcent(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
-    while i < o.len() {
-        if o[i] == b'%' && i + 2 < o.len() {
-            let hex = |c: u8| (c as char).to_digit(16);
-            if let (Some(h), Some(l)) = (hex(o[i + 1]), hex(o[i + 2])) {
-                let x = (h * 16 + l) as u8;
-                v.push(x);
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            let h = |c: u8| (c as char).to_digit(16);
+            if let (Some(a), Some(c)) = (h(b[i + 1]), h(b[i + 2])) {
+                out.push((a * 16 + c) as u8);
                 i += 3;
                 continue;
             }
         }
-        v.push(o[i]);
+        out.push(b[i]);
         i += 1;
     }
-    let ch = String::from_utf8_lossy(&v).into_owned();
-    let b = ch.as_bytes();
-    if b.len() > 2 && b[0] == b'/' && b[2] == b':' {
-        ch[1..].to_string()   // /C:/… → C:/… (Windows)
-    } else if !ch.starts_with('/') {
-        format!("//{ch}")   // file://serveur/partage/… → //serveur/partage/…
-    } else {
-        ch   // /Users/… (Mac)
-    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+// texte Windows « ANSI » (cp1252) : comme le latin-1, sauf 0x80-0x9F (’ œ € … –)
+fn cp1252(b: &[u8]) -> String {
+    const HAUT: [char; 32] = ['€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}', '\u{90}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ'];
+    b.iter().map(|&c| if (0x80..0xa0).contains(&c) { HAUT[(c - 0x80) as usize] } else { c as char }).collect()
 }
 
 // une playlist .m3u / .m3u8 : chemins absolus ou relatifs au fichier
@@ -121,7 +109,7 @@ fn lire_m3u(app: &tauri::AppHandle, p: &Path, out: &mut Vec<Piste>) {
     let Ok(b) = fs::read(p) else { return };
     let txt = match String::from_utf8(b.clone()) {
         Ok(s) => s,
-        Err(_) => b.iter().map(|&c| cp1252(c)).collect(), // ancien .m3u « ANSI » de Windows (’ œ € … compris)
+        Err(_) => cp1252(&b), // ancien .m3u Windows (« ANSI »)
     };
     let base = p.parent().unwrap_or(Path::new(""));
     for l in txt.lines() {
@@ -129,8 +117,17 @@ fn lire_m3u(app: &tauri::AppHandle, p: &Path, out: &mut Vec<Piste>) {
         if l.is_empty() || l.starts_with('#') {
             continue;
         }
-        let l = depuis_url_fichier(l);   // file:///C:/Mes%20sons/… (VLC, foobar)
-        let q = PathBuf::from(l);
+        // adresses « file: » (VLC, foobar…) : %20 et accents encodés à décoder ; file://serveur/partage = partage réseau
+        let l: String = if let Some(r) = l.strip_prefix("file:///") {
+            let d = decoder_pourcent(r);
+            if cfg!(windows) { d } else { format!("/{d}") }
+        } else if let Some(r) = l.strip_prefix("file://") {
+            let d = decoder_pourcent(r);
+            if cfg!(windows) { format!("\\\\{}", d.replace('/', "\\")) } else { format!("//{d}") }
+        } else {
+            l.to_string()
+        };
+        let q = PathBuf::from(&l);
         let q = if q.is_absolute() { q } else { base.join(q) };
         if AUDIO.contains(&ext(&q).as_str()) {
             if let Some(x) = piste(app, &q, nom(&q)) {
@@ -171,24 +168,15 @@ fn lister_bloquant(app: &tauri::AppHandle, chemins: Vec<String>) -> Lot {
                         lot.pistes.push(x);
                     }
                 }
+                "srt" | "vtt" if p.is_file() => {
+                    let _ = app.asset_protocol_scope().allow_file(&p);
+                    lot.sous.push(p.to_string_lossy().into_owned());
+                }
                 _ => {}
             }
         }
     }
     lot
-}
-
-// un fichier de sous-titres lâché sur le lecteur : seulement .srt / .vtt, et pas plus de 5 Mo
-#[tauri::command]
-fn lire_sous_titres(chemin: String) -> Result<Vec<u8>, String> {
-    let p = PathBuf::from(&chemin);
-    if !matches!(ext(&p).as_str(), "srt" | "vtt") {
-        return Err("pas un fichier de sous-titres".into());
-    }
-    if fs::metadata(&p).map(|m| m.len()).unwrap_or(u64::MAX) > 5_000_000 {
-        return Err("fichier trop gros".into());
-    }
-    fs::read(&p).map_err(|e| e.to_string())
 }
 
 // enregistre la playlist : c'est KPlayer qui ouvre la fenêtre « Enregistrer » et écrit le fichier choisi par l'utilisateur.
@@ -218,9 +206,15 @@ struct Depart {
     page_prete: std::sync::atomic::AtomicBool,
 }
 
+// Windows passe « D:\" » pour la racine d'un lecteur (le \ final échappe le guillemet) : on remet « D:\ »
+fn nettoyer_arg(a: &str) -> String {
+    let a = a.trim().trim_end_matches('"');
+    if a.len() == 2 && a.ends_with(':') { format!("{a}\\") } else { a.to_string() }
+}
+
 #[tauri::command]
 fn args_depart(etat: tauri::State<Depart>) -> Vec<String> {
-    let mut v: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).filter(|a| !a.starts_with('-')).collect();   // args_os : un nom de fichier étrange ne fait plus planter l'appli
+    let mut v: Vec<String> = std::env::args_os().skip(1).map(|a| nettoyer_arg(&a.to_string_lossy())).filter(|a| !a.is_empty() && !a.starts_with('-')).collect();   // args_os : un nom de fichier mal formé ne fait plus planter l'appli
     // le verrou couvre aussi le passage à « page prête » : un fichier reçu pendant ce temps n'est ni perdu ni envoyé deux fois
     if let Ok(mut f) = etat.fichiers.lock() {
         v.append(&mut f);
@@ -301,21 +295,25 @@ mod mac_fenetre_libre {
 fn clics_traversants(app: tauri::AppHandle) {
     std::thread::spawn(move || {
         let mut traverse = false;
+        let debug = std::env::var("KPLAYER_DEBUG").is_ok();
+        let mut pause = 30u64;
         loop {
-            std::thread::sleep(Duration::from_millis(30));
+            std::thread::sleep(Duration::from_millis(pause));
             let Some(w) = app.get_webview_window("main") else { continue };
             if w.is_minimized().unwrap_or(false) {
                 continue;
             }
             let (Ok(c), Ok(p), Ok(sf)) = (w.cursor_position(), w.inner_position(), w.scale_factor()) else { continue };
             let (x, y) = ((c.x - p.x as f64) / sf, (c.y - p.y as f64) / sf);
+            // souris loin de la fenêtre : rien ne presse, on vérifie 4 fois moins souvent (moins de réveils du processeur)
+            pause = match w.inner_size() { Ok(t) if x < -40.0 || y < -40.0 || x > t.width as f64 / sf + 40.0 || y > t.height as f64 / sf + 40.0 => 120, _ => 30 };
             let dedans = app
                 .state::<Zones>()
                 .0
                 .lock()
                 .map(|z| z.is_empty() || z.iter().any(|r| x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3]))
                 .unwrap_or(true);
-            if std::env::var("KPLAYER_DEBUG").is_ok() {
+            if debug {
                 let n = app.state::<Zones>().0.lock().map(|z| z.len()).unwrap_or(0);
                 let _ = std::fs::OpenOptions::new().create(true).append(true).open(std::env::temp_dir().join("kplayer-zones.log")).and_then(|mut f| {
                     use std::io::Write;
@@ -413,7 +411,7 @@ fn perso_bloquant(app: tauri::AppHandle) -> Perso {
         v
     };
     for d in trier(&ds) {
-        if !d.is_dir() {
+        if !d.is_dir() || nom(&d).starts_with('.') {   // .import-… : un import en cours ou interrompu, jamais chargé
             continue;
         }
         let Some(css) = lire(&d.join("skin.css")) else { continue };
@@ -444,11 +442,11 @@ fn importer_skin_bloquant(app: tauri::AppHandle, chemin: String) -> Result<Strin
     let skins = doc.join("KPlayer2").join("skins");
     if src.is_file() { return importer_zip(&src, &skins); }   // un seul fichier : le design compressé (.zip)
     if !src.join("skin.css").is_file() { return Err("skin.css manquant".into()); }
-    let id = nom(&src);
-    let dst = skins.join(&id);
-    if fs::canonicalize(&src).ok() == fs::canonicalize(&dst).ok() && dst.exists() { return Ok(id); }   // déjà à sa place : rien à copier (et surtout rien à effacer)
-    let _ = fs::remove_dir_all(&dst);   // réimport : l'ancienne version part entièrement (sinon un vieux skin.js pourrait rester actif)
-    copier(&src, &dst).map_err(|e| e.to_string())?;
+    let id = id_propre(&nom(&src)).ok_or_else(|| "nom de design invalide".to_string())?;
+    let tmp = skins.join(format!(".import-{id}"));
+    let _ = fs::remove_dir_all(&tmp);
+    if let Err(e) = copier(&src, &tmp) { let _ = fs::remove_dir_all(&tmp); return Err(e.to_string()); }
+    remplacer_design(&tmp, &skins.join(&id))?;
     Ok(id)
 }
 // un design en .zip : ses fichiers à la racine, ou dans un seul dossier ; le nom du design = celui du fichier (ou de ce dossier)
@@ -464,12 +462,15 @@ fn importer_zip(src: &Path, skins: &Path) -> Result<String, String> {
     };
     if !racine && prefixe.is_none() { return Err("skin.css manquant".into()); }
     let id_brut = match &prefixe { Some(d) => nom(d), None => src.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default() };
-    let id: String = id_brut.chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' || c == '.' { c } else { '-' }).collect();
-    if id.is_empty() || id.starts_with('.') { return Err("nom de design invalide".into()); }
-    let dst = skins.join(&id);
-    let _ = fs::remove_dir_all(&dst);   // réimport : l'ancienne version part entièrement
+    let id = id_propre(&id_brut).ok_or_else(|| "nom de design invalide".to_string())?;
+    let total: u64 = (0..z.len()).filter_map(|i| z.by_index(i).ok().map(|e| e.size())).sum();
+    if total > 200 * 1024 * 1024 { return Err("design trop gros (plus de 200 Mo)".into()); }   // .zip piégé qui remplirait le disque
+    // décompressé dans un dossier à part : si ça échoue en route, l'ancien design reste intact
+    let tmp = skins.join(format!(".import-{id}"));
+    let _ = fs::remove_dir_all(&tmp);
+    let dst = tmp.clone();
     fs::create_dir_all(&dst).map_err(|e| e.to_string())?;
-    for i in 0..z.len() {
+    let res = (|| -> Result<(), String> { for i in 0..z.len() {
         let mut e = z.by_index(i).map_err(|e| e.to_string())?;
         let p = match e.enclosed_name() { Some(p) => p, None => continue };
         let rel = match &prefixe { Some(d) => match p.strip_prefix(d) { Ok(r) => r.to_path_buf(), Err(_) => continue }, None => p };
@@ -479,8 +480,29 @@ fn importer_zip(src: &Path, skins: &Path) -> Result<String, String> {
         if let Some(d) = cible.parent() { fs::create_dir_all(d).map_err(|e| e.to_string())?; }
         let mut out = fs::File::create(&cible).map_err(|e| e.to_string())?;
         std::io::copy(&mut e, &mut out).map_err(|e| e.to_string())?;
-    }
+    } Ok(()) })();
+    if let Err(e) = res { let _ = fs::remove_dir_all(&tmp); return Err(e); }
+    remplacer_design(&tmp, &skins.join(&id))?;
     Ok(id)
+}
+// nom de dossier sûr sous Windows et Mac : caractères simples, pas de point ni d'espace à la fin, pas de nom réservé (CON, AUX, COM1…)
+fn id_propre(brut: &str) -> Option<String> {
+    let id: String = brut.chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' || c == '.' { c } else { '-' }).collect();
+    let id = id.trim_end_matches(['.', ' ']).to_string();
+    if id.is_empty() || id.starts_with('.') { return None; }
+    let base = id.split('.').next().unwrap_or("").to_ascii_uppercase();
+    let reserve = ["CON", "PRN", "AUX", "NUL"].contains(&base.as_str()) || ((base.starts_with("COM") || base.starts_with("LPT")) && base.len() == 4 && base.as_bytes()[3].is_ascii_digit());
+    Some(if reserve { format!("{id}-design") } else { id })
+}
+// l'ancien dossier du design est remplacé en entier (un ancien skin.js retiré de la nouvelle version ne reste pas actif)
+fn remplacer_design(tmp: &Path, dst: &Path) -> Result<(), String> {
+    if dst.exists() { fs::remove_dir_all(dst).map_err(|e| e.to_string())?; }
+    if fs::rename(tmp, dst).is_err() {
+        let r = copier(tmp, dst).map_err(|e| e.to_string());
+        let _ = fs::remove_dir_all(tmp);
+        r?;
+    }
+    Ok(())
 }
 fn polices(d: &Path) -> Vec<String> {
     let mut v = Vec::new();
@@ -506,7 +528,7 @@ static ECOUTE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(
 
 // écoute un instant l'adresse de retour de Spotify et renvoie la partie « code=…&state=… » (une nouvelle demande annule la précédente)
 #[tauri::command]
-async fn ecouter_spotify() -> Result<String, String> {
+async fn ecouter_spotify(etat_attendu: Option<String>) -> Result<String, String> {
     use std::io::{ErrorKind, Read, Write};
     use std::net::TcpListener;
     use std::sync::atomic::Ordering;
@@ -516,7 +538,7 @@ async fn ecouter_spotify() -> Result<String, String> {
         let ecoute = loop {
             match TcpListener::bind("127.0.0.1:8791") {
                 Ok(l) => break l,
-                Err(_) if essais < 15 => { essais += 1; std::thread::sleep(Duration::from_millis(100)); }
+                Err(_) if essais < 30 => { essais += 1; std::thread::sleep(Duration::from_millis(100)); }
                 Err(_) => return Err("Le port 8791 est déjà utilisé par un autre programme.".into()),
             }
         };
@@ -527,20 +549,22 @@ async fn ecouter_spotify() -> Result<String, String> {
             match ecoute.accept() {
                 Ok((mut flux, _)) => {
                     let _ = flux.set_nonblocking(false);
-                    let _ = flux.set_read_timeout(Some(Duration::from_secs(5)));
+                    let _ = flux.set_read_timeout(Some(Duration::from_secs(1)));   // un navigateur qui ouvre une connexion sans rien envoyer ne garde pas le port
                     let mut tampon = [0u8; 4096];
                     let n = flux.read(&mut tampon).unwrap_or(0);
                     let requete = String::from_utf8_lossy(&tampon[..n]).into_owned();
                     // première ligne : « GET /?code=…&state=… HTTP/1.1 »
                     let cible = requete.lines().next().unwrap_or("").split_whitespace().nth(1).unwrap_or("").to_string();
                     let q = cible.split_once('?').map(|(_, q)| q.to_string()).unwrap_or_default();
-                    let ok = q.contains("code=");
+                    // seule la réponse qui porte notre « state » compte : une autre page qui appellerait cette adresse n'annule plus la connexion
+                    let a_nous = etat_attendu.as_ref().map_or(true, |e| q.split('&').any(|kv| kv == format!("state={e}")));
+                    let ok = a_nous && q.contains("code=");
                     let corps = format!("<!doctype html><meta charset=utf-8><title>KPlayer</title><body style=\"margin:0;display:grid;place-items:center;height:100vh;background:#17120e;color:#f4efe3;font:20px system-ui\"><div style=\"text-align:center\"><div style=\"font-size:42px;margin-bottom:10px\">{}</div>{}</div>",
                         if ok { "&#10003;" } else { "&#10005;" },
                         if ok { "KPlayer est connecté à Spotify.<br><small style=\"opacity:.7\">Tu peux fermer cet onglet et revenir à la cassette.</small>" } else { "L'autorisation n'a pas abouti.<br><small style=\"opacity:.7\">Tu peux fermer cet onglet et réessayer dans KPlayer.</small>" });
                     let _ = write!(flux, "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}", corps.len(), corps);
                     let _ = flux.flush();
-                    if q.contains("code=") || q.contains("error=") { return Ok(q); }
+                    if a_nous && (q.contains("code=") || q.contains("error=")) { return Ok(q); }
                     // autre requête (icône de l'onglet…) : on continue d'attendre
                 }
                 Err(e) if e.kind() == ErrorKind::WouldBlock => {
@@ -572,8 +596,43 @@ fn ouvrir_lien(url: String) -> Result<(), String> {
     Ok(())
 }
 
+// Mac : menu de l'appli en français (le menu par défaut de Tauri est en anglais : File, Edit, View…)
+#[cfg(target_os = "macos")]
+fn avec_menu(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    b.menu(|app| {
+        use tauri::menu::{Menu, PredefinedMenuItem as P, Submenu};
+        let appli = Submenu::with_items(app, "KPlayer", true, &[
+            &P::about(app, Some("À propos de KPlayer"), None)?,
+            &P::separator(app)?,
+            &P::hide(app, Some("Masquer KPlayer"))?,
+            &P::hide_others(app, Some("Masquer les autres"))?,
+            &P::show_all(app, Some("Tout afficher"))?,
+            &P::separator(app)?,
+            &P::quit(app, Some("Quitter KPlayer"))?,
+        ])?;
+        let edition = Submenu::with_items(app, "Édition", true, &[
+            &P::undo(app, Some("Annuler"))?,
+            &P::redo(app, Some("Rétablir"))?,
+            &P::separator(app)?,
+            &P::cut(app, Some("Couper"))?,
+            &P::copy(app, Some("Copier"))?,
+            &P::paste(app, Some("Coller"))?,
+            &P::select_all(app, Some("Tout sélectionner"))?,
+        ])?;
+        let fenetre = Submenu::with_items(app, "Fenêtre", true, &[
+            &P::minimize(app, Some("Placer dans le Dock"))?,
+            &P::close_window(app, Some("Fermer"))?,
+        ])?;
+        Menu::with_items(app, &[&appli, &edition, &fenetre])
+    })
+}
+#[cfg(not(target_os = "macos"))]
+fn avec_menu(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    b   // Windows : pas de barre de menus (fenêtre sans bordure)
+}
+
 fn main() {
-    tauri::Builder::default()
+    avec_menu(tauri::Builder::default())
         // une seule fenêtre : un 2e lancement envoie ses fichiers à la cassette déjà ouverte
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             if let Some(w) = app.get_webview_window("main") {
@@ -581,7 +640,7 @@ fn main() {
                 let _ = w.show();
                 let _ = w.set_focus();
             }
-            let fichiers: Vec<String> = argv.into_iter().skip(1).filter(|a| !a.starts_with('-')).collect();
+            let fichiers: Vec<String> = argv.into_iter().skip(1).map(|a| nettoyer_arg(&a)).filter(|a| !a.is_empty() && !a.starts_with('-')).collect();
             if !fichiers.is_empty() {
                 let _ = app.emit("kplayer-ouvrir", fichiers);
             }
@@ -597,11 +656,11 @@ fn main() {
         .manage(Depart::default())
         .setup(|app| {
             #[cfg(target_os = "macos")]
+            mac_fenetre_libre::activer();
+            // la place mémorisée a été remise à la création de la fenêtre, mais le module refuse une place dont le coin haut-gauche dépasse de l'écran,
+            // ce qui arrive souvent avec cette grande fenêtre transparente (et sur Mac, la place a pu être recollée sous la barre de menus avant le déblocage) :
+            // on la remet nous-mêmes. Si le lecteur se retrouve hors de l'écran (écran débranché), la page le recentre (voir app.js).
             {
-                mac_fenetre_libre::activer();
-                // la place mémorisée a été remise à la création de la fenêtre, avant ce déblocage : macOS l'a peut-être recollée sous la barre de menus.
-                // On la remet nous-mêmes : le module refuse une place dont le coin haut-gauche dépasse de l'écran, ce qui arrive souvent avec cette grande fenêtre transparente.
-                // Si le lecteur se retrouve hors de l'écran (écran débranché), la page le recentre (voir app.js).
                 if let (Some(w), Ok(dir)) = (app.get_webview_window("main"), app.path().app_config_dir()) {
                     let place = std::fs::read_to_string(dir.join(".window-state.json")).ok()
                         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
@@ -614,7 +673,7 @@ fn main() {
             clics_traversants(app.handle().clone());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![lister, lire_sous_titres, enregistrer_playlist, args_depart, zones, perso, importer_skin, ecouter_spotify, ouvrir_lien, curseur])
+        .invoke_handler(tauri::generate_handler![lister, enregistrer_playlist, args_depart, zones, perso, importer_skin, ecouter_spotify, ouvrir_lien, curseur])
         .build(tauri::generate_context!())
         .expect("KPlayer n'a pas pu démarrer")
         .run(|_app, _event| {
@@ -626,3 +685,33 @@ fn main() {
         });
 }
 
+
+// tests : cargo test (dans src-tauri)
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn playlist_vlc_decodee() {
+        assert_eq!(decoder_pourcent("C:/Musique/Mon%20titre%C3%A9.mp3"), "C:/Musique/Mon titreé.mp3");
+        assert_eq!(decoder_pourcent("100%"), "100%");   // un % seul reste tel quel
+        assert_eq!(decoder_pourcent("a%zzb"), "a%zzb");
+    }
+    #[test]
+    fn ansi_windows() {
+        assert_eq!(cp1252(&[0x92, b'a', 0x9c, 0x80, 0xe9]), "’aœ€é");
+    }
+    #[test]
+    fn noms_de_design() {
+        assert_eq!(id_propre("design.").as_deref(), Some("design"));
+        assert_eq!(id_propre("CON").as_deref(), Some("CON-design"));
+        assert_eq!(id_propre("com1").as_deref(), Some("com1-design"));
+        assert_eq!(id_propre("Manette rétro").as_deref(), Some("Manette-rétro"));
+        assert_eq!(id_propre(".cache"), None);
+        assert_eq!(id_propre("..."), None);
+    }
+    #[test]
+    fn racine_de_lecteur() {
+        assert_eq!(nettoyer_arg("D:\""), "D:\\");
+        assert_eq!(nettoyer_arg("C:\\Musique\\a.mp3"), "C:\\Musique\\a.mp3");
+    }
+}

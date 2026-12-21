@@ -1,6 +1,6 @@
 [package]
 name = "kplayer2"
-version = "2.0.0"
+version = "2.1.0"
 description = "KPlayer 2 : lecteur audio et vidéo rétro à designs libres"
 edition = "2021"
 
@@ -13,6 +13,7 @@ tauri-plugin-dialog = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"   # relire la place mémorisée de la fenêtre
 zip = { version = "2", default-features = false, features = ["deflate"] }   # importer un design en un seul fichier (.zip)
 
 # appli la plus légère possible
@@ -23,6 +24,3 @@ codegen-units = 1
 strip = true
 panic = "abort"
 
-# Mac seulement
-[target.'cfg(target_os = "macos")'.dependencies]
-serde_json = "1"   # Mac : relire la place mémorisée de la fenêtre

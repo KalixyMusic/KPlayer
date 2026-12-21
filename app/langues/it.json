@@ -7,6 +7,11 @@
     "Les playlists .m3u s’ouvriront dans l’appli Windows": "Le playlist .m3u si aprono nell’app Windows",
     "Aucun son lisible ici": "Nessun audio riproducibile qui",
     "La playlist est vide": "La playlist è vuota",
+    "Impossible de lire ces sous-titres": "Impossibile leggere questi sottotitoli",
+    "Sous-titres prêts : ils s’afficheront avec la vidéo du même nom": "Sottotitoli pronti: appariranno con il video dallo stesso nome",
+    "Favori": "Preferito",
+    "Impossible d’ouvrir ces fichiers": "Impossibile aprire questi file",
+    "Seuls les fichiers de l’ordinateur peuvent aller dans une playlist": "Solo i file del computer possono andare in una playlist",
     "Playlist enregistrée": "Playlist salvata",
     "Impossible d’enregistrer la playlist": "Impossibile salvare la playlist",
     "Ouvrir un .m3u : dans l’appli Windows": "Aprire un .m3u: nell’app Windows",
@@ -194,7 +199,6 @@
     "Quitter": "Esci",
     "Éteindre le K-Player": "Spegni K-Player",
     "Importer un design": "Importa un design",
-    "Design K-Player (.zip)": "Design K-Player (.zip)",
-    "Rien à enregistrer : aucun fichier du disque dans la liste": "Niente da salvare: nessun file del disco nella lista"
+    "Design K-Player (.zip)": "Design K-Player (.zip)"
   }
 }

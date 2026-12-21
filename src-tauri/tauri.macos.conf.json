@@ -16,6 +16,7 @@
         "maximizable": false,
         "alwaysOnTop": false,
         "dragDropEnabled": true,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --enable-features=AudioVideoTracks",
         "acceptFirstMouse": true
       }
     ]

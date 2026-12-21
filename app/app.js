@@ -245,13 +245,11 @@
     if (e && e.name === 'NotAllowedError') aide('Le navigateur attend un premier clic : appuie sur lecture', null, null, 3600);
   }
   let chargements = 0;   // numéro du dernier chargement (surveillance Mac ci-dessous)
-  let voulaitJouer = false;   // le dernier morceau chargé devait-il jouer ? (une piste illisible ne lance pas la lecture toute seule)
   function charger(i, jouer = true) {
     if (i < 0 || i >= st.liste.length) return;
-    voulaitJouer = jouer;
     const ancien = st.idx; st.idx = i; const m = st.liste[i];
     if (DASH) { if (jouer) DASH.jouer(m.slug); if (ancien !== i && ancien >= 0) avance = 0.45; afficher(); rendreListe(); majTags(); return; }
-    audio.src = m.url; audio.currentTime = 0;
+    audio.src = m.url; audio.currentTime = 0; st.voulaitJouer = jouer;
     if (jouer) audio.play().catch(refusee);
     // Mac : le moteur web ne lit pas certains formats (MKV) et ne signale aucune erreur : la lecture reste noire à 0:00. Sans rien de lu au bout de 6 s, on fait comme pour une erreur (message, morceau marqué illisible, suivant)
     if (T && /Mac/i.test(navigator.platform)) { const jeton = ++chargements; setTimeout(() => { if (jeton === chargements && st.liste[st.idx] === m && audio.readyState === 0) { audio.pause(); audio.dispatchEvent(new Event('error')); } }, 6000); }
@@ -298,7 +296,7 @@
     if (DASH) { if (!auto) DASH.suivant(); return; }   // le site enchaîne lui-même ses chansons (aléatoire / répéter compris)
     if (st.repete === 2 && auto) { audio.currentTime = 0; audio.play(); return; }
     let i;
-    if (st.alea && st.liste.length > 1) { do { i = Math.floor(Math.random() * st.liste.length); } while (i === st.idx); st.histo.push(st.idx); }
+    if (st.alea && st.liste.length > 1) { do { i = Math.floor(Math.random() * st.liste.length); } while (i === st.idx); if (st.liste[st.idx]) st.histo.push(st.liste[st.idx]); }
     else i = st.idx + 1;
     if (i >= st.liste.length) { if (st.repete === 1 || !auto) { if (!auto && st.repete !== 1) aide(t('Retour au début de la playlist'), null, null, 1600); i = 0; } else { if (auto) { audio.pause(); audio.currentTime = 0; majEtatLecture(); } return; } }
     charger(i);
@@ -307,7 +305,9 @@
     if (!st.liste.length) return;
     if (DASH) return DASH.precedent();
     if (audio.currentTime > 3 || st.idx <= 0 && !st.alea) { audio.currentTime = 0; return; } // au-delà de 3 s : début du morceau
-    if (st.alea && st.histo.length) return charger(st.histo.pop());
+    if (st.alea && st.histo.length) {   // l'historique garde les morceaux eux-mêmes : un morceau retiré entre-temps est sauté
+      while (st.histo.length) { const j = st.liste.indexOf(st.histo.pop()); if (j >= 0) return charger(j); }
+    }
     charger(st.idx - 1);
   }
   function lecturePause() {
@@ -319,13 +319,15 @@
   audio.addEventListener('play', majEtatLecture); audio.addEventListener('pause', majEtatLecture);
   audio.addEventListener('ended', () => { majEtatLecture(); suivant(true); });
   audio.addEventListener('loadedmetadata', () => { const m = st.liste[st.idx]; if (m && !m.duree) { m.duree = audio.duration; rendreListe(); majTags(); } majTemps(); });
-  audio.addEventListener('error', () => { if (DASH) return; const m = st.liste[st.idx]; if (!m || !audio.src) return; m.illisible = true; rendreListe();
-    const bons = st.liste.map((x, k) => k).filter((k) => !st.liste[k].illisible);
-    if (!bons.length) return;   // plus rien de lisible : on s'arrête
-    let j;
-    if (voulaitJouer && st.alea && bons.length > 1) { j = bons[Math.floor(Math.random() * bons.length)]; st.histo.push(st.idx); }   // aléatoire : un autre morceau au hasard
-    else { j = bons.find((k) => k > st.idx); if (j === undefined) { if (!voulaitJouer || st.repete !== 1) return; j = bons[0]; } }
-    charger(j, voulaitJouer);   // en pause (reprise au démarrage), le suivant est préparé sans être lancé
+  audio.addEventListener('error', () => {
+    if (DASH) return; const m = st.liste[st.idx]; if (!m || !audio.src) return; m.illisible = true; rendreListe();
+    if (!st.voulaitJouer) return;   // chargé en pause (reprise de session, morceau retiré…) : on ne lance rien tout seul
+    const lisibles = st.liste.filter((x) => !x.illisible);
+    if (!lisibles.length) return;
+    let i;
+    if (st.alea) i = st.liste.indexOf(lisibles[Math.floor(Math.random() * lisibles.length)]);
+    else { i = st.liste.findIndex((x, k) => k > st.idx && !x.illisible); if (i < 0 && st.repete === 1) i = st.liste.indexOf(lisibles[0]); }
+    if (i >= 0) charger(i);
   });
 
   /* ---------- touches multimédia du clavier (via Windows) ---------- */
@@ -355,20 +357,23 @@
       if (h[0] !== 0x49 || h[1] !== 0x44 || h[2] !== 0x33) return r;
       const v = h[3], taille = (h[6] << 21) | (h[7] << 14) | (h[8] << 7) | h[9];
       const b = new Uint8Array(await f.slice(10, 10 + taille).arrayBuffer());
+      const v2 = v === 2, L = v2 ? 3 : 4, E = v2 ? 6 : 10;   // ID3v2.2 (anciens fichiers iTunes) : noms de 3 lettres, en-têtes de 6 octets
       let p = 0;
-      if (h[5] & 0x40 && v >= 3) p = v === 4 ? ((b[0] << 21) | (b[1] << 14) | (b[2] << 7) | b[3]) : (((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) + 4);   // en-tête étendu : on le saute
-      const v2 = v === 2, L = v2 ? 3 : 4, E = v2 ? 6 : 10;   // ID3v2.2 : noms de 3 lettres, en-têtes de 6 octets
-      const T = v2 ? { TT2: 'titre', TP1: 'artiste', TAL: 'album', TYE: 'annee', TCO: 'genre', TRK: 'piste', TCM: 'producteur' }
-        : { TIT2: 'titre', TPE1: 'artiste', TALB: 'album', TYER: 'annee', TDRC: 'annee', TCON: 'genre', TRCK: 'piste', TCOM: 'producteur' };
+      if (h[5] & 0x40 && !v2) p = v === 4 ? (b[0] << 21) | (b[1] << 14) | (b[2] << 7) | b[3] : 4 + ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]);   // en-tête étendu : sauté
+      const T = { TIT2: 'titre', TPE1: 'artiste', TALB: 'album', TYER: 'annee', TDRC: 'annee', TCON: 'genre', TRCK: 'piste', TCOM: 'producteur', TT2: 'titre', TP1: 'artiste', TAL: 'album', TYE: 'annee', TCO: 'genre', TRK: 'piste', TCM: 'producteur' };
       while (p + E < b.length) {
-        const id = String.fromCharCode(...b.subarray(p, p + L)); if (!/^[A-Z0-9]+$/.test(id)) break;
+        const id = String.fromCharCode(...b.subarray(p, p + L)); if (!new RegExp('^[A-Z0-9]{' + L + '}$').test(id)) break;
         const n = v2 ? (b[p + 3] << 16) | (b[p + 4] << 8) | b[p + 5] : v === 4 ? (b[p + 4] << 21) | (b[p + 5] << 14) | (b[p + 6] << 7) | b[p + 7] : (b[p + 4] << 24) | (b[p + 5] << 16) | (b[p + 6] << 8) | b[p + 7];
-        const d = b.subarray(p + E, p + E + n); p += E + n; if (n <= 0) break;
+        let d = b.subarray(p + E, p + E + n); p += E + n; if (n <= 0) break;
+        if (v === 4 && b[p - n - 1] & 0x01) d = d.subarray(4);   // v2.4 : « longueur des données » placée devant le contenu
         if (T[id]) r[T[id]] = texte(d.subarray(1), d[0]).trim();
-        else if ((id === 'APIC' || id === 'PIC') && !r.pochette) {
-          let q, mime;
-          if (v2) { const fmt = new TextDecoder('latin1').decode(d.subarray(1, 4)).toLowerCase(); mime = 'image/' + (fmt === 'jpg' ? 'jpeg' : fmt); q = 5; }   // v2.2 : « JPG » / « PNG » sur 3 lettres
-          else { q = 1; while (d[q]) q++; mime = new TextDecoder('latin1').decode(d.subarray(1, q)) || 'image/jpeg'; q += 2; } // type d'image
+        else if (id === 'PIC' && !r.pochette) {   // v2.2 : format sur 3 lettres (JPG, PNG), type, description
+          let q = 5; const enc = d[0], fmt = new TextDecoder('latin1').decode(d.subarray(1, 4)).toLowerCase();
+          if (enc === 1 || enc === 2) { while (q + 1 < d.length && (d[q] || d[q + 1])) q += 2; q += 2; } else { while (d[q]) q++; q++; }
+          r.pochette = URL.createObjectURL(new Blob([d.subarray(q)], { type: 'image/' + (fmt === 'jpg' ? 'jpeg' : fmt) }));
+        }
+        else if (id === 'APIC' && !r.pochette) {
+          let q = 1; while (d[q]) q++; const mime = new TextDecoder('latin1').decode(d.subarray(1, q)) || 'image/jpeg'; q += 2; // type d'image
           const enc = d[0]; if (enc === 1 || enc === 2) { while (q + 1 < d.length && (d[q] || d[q + 1])) q += 2; q += 2; } else { while (d[q]) q++; q++; }
           r.pochette = URL.createObjectURL(new Blob([d.subarray(q)], { type: mime.includes('/') ? mime : 'image/' + mime }));
         }
@@ -381,37 +386,18 @@
   /* ---------- ajout de musiques ---------- */
   const AUDIO = /\.(mp3|m4a|aac|flac|wav|ogg|oga|opus|webm|mp4|m4v|mov|mkv)$/i;
   const cle = (f) => f._abs ? f._abs.toLowerCase() : f.name + '|' + f.size + '|' + f.lastModified;
-  // n tâches à la fois, résultats dans l'ordre
-  async function parLots(liste, n, fn) {
-    const res = new Array(liste.length); let k = 0;
-    await Promise.all(Array.from({ length: Math.min(n, liste.length) }, async () => { while (k < liste.length) { const i = k++; res[i] = await fn(liste[i]); } }));
-    return res;
-  }
-  // durées des morceaux : 4 lecteurs au plus en même temps, chacun libéré après usage ; la liste est redessinée et sauvée par paquets
-  const fileDurees = []; let dureesEnCours = 0, majListe = 0;
-  const majPlusTard = () => { if (!majListe) majListe = setTimeout(() => { majListe = 0; rendreListe(); majTags(); sauver(); }, 250); };
-  function lancerDurees() {
-    while (dureesEnCours < 4 && fileDurees.length) {
-      const m = fileDurees.shift(); if (!st.liste.includes(m)) continue;   // retiré entre-temps
-      dureesEnCours++;
-      const a = new Audio(); a.preload = 'metadata';
-      const fin = () => { a.onloadedmetadata = a.onerror = null; a.removeAttribute('src'); a.load(); dureesEnCours--; majPlusTard(); lancerDurees(); };
-      a.onloadedmetadata = () => { m.duree = a.duration; fin(); };
-      a.onerror = () => { m.illisible = true; fin(); };
-      a.src = m.url;
-    }
-  }
   async function ajouter(fichiers, ou, nomDossier, opt = {}) { // opt.ordre : garder l'ordre donné ; opt.muet : ne pas lancer la lecture
     if (DASH) { aide('Dans le Dashboard, la cassette lit tes chansons du catalogue', null, null, 2400); return null; }
     const vus = new Set(st.liste.map((m) => m.cle));
     const neufs = fichiers.filter((f) => AUDIO.test(f.name) && !vus.has(cle(f)) && (vus.add(cle(f)), true));
     if (!T && fichiers.some((f) => /\.m3u8?$/i.test(f.name))) aide('Les playlists .m3u s’ouvriront dans l’appli Windows', null, null, 2600);
     if (!neufs.length) { const i = st.liste.findIndex((m) => fichiers.some((f) => cle(f) === m.cle)); return i >= 0 ? i : null; }
-    const items = await parLots(neufs, 8, async (f) => {
+    const items = await Promise.all(neufs.map(async (f) => {
       const t = await lireTags(f), base = f.name.replace(/\.[^.]+$/, '');
-      return { cle: cle(f), fichier: f, url: f._url || URL.createObjectURL(f), abs: f._abs || '', nom: f.name, chemin: f.webkitRelativePath || f._chemin || f.name,
+      const url = f._url || URL.createObjectURL(f), blobs = [t.pochette, f._url ? '' : url].filter((u) => u && u.startsWith('blob:'));   // adresses temporaires créées ici : libérées quand le morceau quitte la liste
+      return { blobs, cle: cle(f), fichier: f, url, abs: f._abs || '', nom: f.name, chemin: f.webkitRelativePath || f._chemin || f.name,
         titre: t.titre || base, artiste: t.artiste || '', producteur: t.producteur || '', album: t.album || '', annee: t.annee || '', genre: t.genre || '', piste: t.piste || '', bpm: t.bpm || '', pochette: t.pochette || '', duree: 0, illisible: false };
-    });
+    }));
     // un dossier : rangé par dossier, puis numéro de piste, puis nom
     const n = (s) => parseInt(String(s).split('/')[0], 10) || 9999;
     if (!opt.ordre) items.sort((a, b) => a.chemin.replace(/[^/]*$/, '').localeCompare(b.chemin.replace(/[^/]*$/, ''), 'fr') || n(a.piste) - n(b.piste) || a.nom.localeCompare(b.nom, 'fr', { numeric: true }));
@@ -419,11 +405,24 @@
     const pos = ou == null ? st.liste.length : ou;
     st.liste.splice(pos, 0, ...items);
     if (st.idx >= pos && !vide) st.idx += items.length;
-    items.forEach((m) => fileDurees.push(m)); lancerDurees();   // les durées : quelques morceaux à la fois (des milliers de lecteurs d'un coup figeraient tout)
+    items.forEach((m) => fileSondes.push(m)); sonder();
     rendreListe();
     if (opt.muet) afficher(); else if (vide || st.idx < 0) charger(pos); else afficher();
     return pos;
   }
+  // durées des morceaux : 4 lecteurs de sonde au plus en même temps (un par morceau d'un dossier de 2000 sons figeait l'appli et dépassait la limite du navigateur)
+  const fileSondes = []; let sondes = 0, redessin = 0;
+  const rendreBientot = (m) => { if (redessin) return; redessin = requestAnimationFrame(() => { redessin = 0; rendreListe(); if (m && m === st.liste[st.idx]) majTags(); }); };
+  function sonder() {
+    while (sondes < 4 && fileSondes.length) {
+      const m = fileSondes.shift(); if (!st.liste.includes(m)) continue;   // retiré entre-temps
+      sondes++; const a = new Audio(); a.preload = 'metadata';
+      const fin = () => { a.onloadedmetadata = a.onerror = null; a.removeAttribute('src'); try { a.load(); } catch (e) {} sondes--; rendreBientot(m); sonder(); };
+      a.onloadedmetadata = () => { m.duree = a.duration; fin(); }; a.onerror = () => { m.illisible = true; fin(); };
+      a.src = m.url;
+    }
+  }
+  const liberer = (ms) => ms.forEach((m) => (m.blobs || []).forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) {} }));   // pochettes et fichiers glissés : la mémoire est rendue
   /* appli Windows : les sons arrivent par leur chemin sur le disque */
   function fichierNatif(p) {
     const url = T.core.convertFileSrc(p.chemin);
@@ -440,6 +439,9 @@
         return out.buffer.slice(0, Math.min(lu, out.length));
       } }) };
   }
+  // les ajouts passent l'un après l'autre : deux lots arrivés en même temps ne se mélangent plus (le 2e attend que le 1er ait fini)
+  let fileAjouts = Promise.resolve();
+  const enFile = (fn) => (fileAjouts = fileAjouts.then(fn).catch((e) => { console.warn(e); aide('Impossible d’ouvrir ces fichiers', null, null, 2200); }));
   async function ajouterChemins(chemins, ou, jouer, remplacer) {   // remplacer : comme tous les lecteurs, ouvrir ou lâcher un fichier sur le lecteur remplace la liste et le lance
     chemins = [].concat(chemins || []).filter(Boolean); if (!chemins.length) return;
     const lot = await T.core.invoke('lister', { chemins });
@@ -474,8 +476,8 @@
   $('#choix').addEventListener('change', (e) => { ajouter([...e.target.files]); e.target.value = ''; });
   $('#choix-dossier').addEventListener('change', (e) => { const f = [...e.target.files]; const d = f[0] && f[0].webkitRelativePath.split('/')[0]; ajouter(f, null, d); e.target.value = ''; });
   const entreesImport = () => [
-      ['Des fichiers…', () => T ? T.dialog.open({ multiple: true, title: 'Ajouter des musiques', filters: FILTRE_AUDIO }).then((c) => ajouterChemins(c, null, false)) : $('#choix').click()],
-      ['Un dossier…', () => T ? T.dialog.open({ directory: true, title: 'Ajouter un dossier' }).then((c) => ajouterChemins(c, null, false)) : $('#choix-dossier').click()],
+      ['Des fichiers…', () => T ? T.dialog.open({ multiple: true, title: 'Ajouter des musiques', filters: FILTRE_AUDIO }).then((c) => c && enFile(() => ajouterChemins(c, null, false))) : $('#choix').click()],
+      ['Un dossier…', () => T ? T.dialog.open({ directory: true, title: 'Ajouter un dossier' }).then((c) => c && enFile(() => ajouterChemins(c, null, false))) : $('#choix-dossier').click()],
       ['Un design…', importerSkin],
       ['Spotify…', () => window.__sp && window.__sp.basculer()],   // maquette : le tiroir du bas (voir spotify-maquette.js)
   ];
@@ -560,23 +562,20 @@
     sauver();
     defilePl();
   }
-  // un morceau qui quitte la liste rend sa mémoire (fichier lâché, pochette lue dans les tags)
-  const liberer = (m) => { [m.url, m.pochette].forEach((u) => { if (u && String(u).startsWith('blob:') && !st.liste.some((x) => x.url === u || x.pochette === u)) URL.revokeObjectURL(u); }); };
   function retirer(i) {
     const cur = st.liste[st.idx], [m] = st.liste.splice(i, 1);
-    st.histo = st.histo.filter((k) => k !== i).map((k) => (k > i ? k - 1 : k));   // l'historique de l'aléatoire suit les numéros qui bougent
-    setTimeout(() => liberer(m), 0);
+    setTimeout(() => liberer([m]), 0);   // après que le lecteur a lâché le fichier
     if (m === cur) { audio.pause(); audio.removeAttribute('src'); st.idx = -1; if (st.liste.length) charger(Math.min(i, st.liste.length - 1), false); else { afficher(); majEtatLecture(); } }
     else st.idx = st.liste.indexOf(cur);
     rendreListe(); majTags();
   }
-  const viderListe = () => { audio.pause(); audio.removeAttribute('src'); const anciens = st.liste; st.liste = []; anciens.forEach(liberer); st.idx = -1; st.histo = []; rendreListe(); afficher(); majTags(); majEtatLecture(); };   // la file est remplacée (le nom de la playlist reste)
-  $('#pl-vider').addEventListener('click', () => { audio.pause(); audio.removeAttribute('src'); st.liste = []; st.idx = -1; st.histo = []; st.nomPl = 'MIXTAPE'; st.nomPerso = false; rendreListe(); afficher(); majTags(); majEtatLecture(); });
+  const viderListe = () => { audio.pause(); audio.removeAttribute('src'); liberer(st.liste); st.liste = []; st.idx = -1; st.histo = []; rendreListe(); afficher(); majTags(); majEtatLecture(); };   // la file est remplacée (le nom de la playlist reste)
+  $('#pl-vider').addEventListener('click', () => { audio.pause(); audio.removeAttribute('src'); liberer(st.liste); st.liste = []; st.idx = -1; st.histo = []; st.nomPl = 'MIXTAPE'; st.nomPerso = false; rendreListe(); afficher(); majTags(); majEtatLecture(); });
   $('#pl-export').addEventListener('click', () => {
     if (!st.liste.length) return aide('La playlist est vide', null, null, 1600);
-    const locaux = st.liste.filter((m) => m.abs);   // seuls les fichiers du disque : ni les titres Spotify, ni le morceau de démo
-    if (T && !locaux.length) return aide('Rien à enregistrer : aucun fichier du disque dans la liste', null, null, 2400);
-    const txt = '#EXTM3U\n' + (T ? locaux : st.liste).map((m) => `#EXTINF:${Math.round(m.duree || -1)},${m.artiste ? m.artiste + ' - ' : ''}${m.titre}\n${m.abs || m.chemin}`).join('\n') + '\n';
+    const fichiers = st.liste.filter((m) => m.abs);   // seuls les fichiers du disque vont dans un .m3u (ni Spotify, ni le morceau de démo)
+    if (!fichiers.length) return aide('Seuls les fichiers de l’ordinateur peuvent aller dans une playlist', null, null, 2600);
+    const txt = '#EXTM3U\n' + fichiers.map((m) => `#EXTINF:${Math.round(m.duree || -1)},${m.artiste ? m.artiste + ' - ' : ''}${m.titre}\n${m.abs}`).join('\n') + '\n';
     if (T) {
       // la fenêtre « Enregistrer » est ouverte par KPlayer lui-même (Rust) : la page ne choisit jamais où écrire
       T.core.invoke('enregistrer_playlist', { nom: st.nomPl.toLowerCase(), titre: 'Enregistrer la playlist', texte: txt })
@@ -588,7 +587,7 @@
   });
   $('#pl-ouvrir').addEventListener('click', () => {
     if (!T) return aide('Ouvrir un .m3u : dans l’appli Windows', null, null, 2200);
-    T.dialog.open({ title: 'Ouvrir une playlist', filters: [{ name: 'Playlist', extensions: ['m3u', 'm3u8'] }] }).then((c) => ajouterChemins(c, null, false));
+    T.dialog.open({ title: 'Ouvrir une playlist', filters: [{ name: 'Playlist', extensions: ['m3u', 'm3u8'] }] }).then((c) => c && enFile(() => ajouterChemins(c, null, false)));
   });
 
   /* ---------- tiroir des infos (gauche) ---------- */
@@ -863,26 +862,26 @@
     let [W, H] = tailleFen();
     const poserLecteur = () => { lecteur.style.left = Math.round((W - lecteur.offsetWidth) / 2) + 'px'; lecteur.style.top = Math.round((H - lecteur.offsetHeight) / 2 + (M.h - M.b) / 2) + 'px'; };
     poserLecteur();
-    // zone utile de l'écran du lecteur, en coordonnées du bureau. Mac : WebKit donne availTop par rapport à l'écran lui-même (30 pour un écran placé au-dessus, au lieu de -1410) ; on le replace avec la position de l'écran donnée par Tauri
+    // zone utile de l'écran du lecteur (barre des tâches / barre de menus exclues), en PIXELS PHYSIQUES du bureau, d'après l'écran donné par Tauri.
+    // Les valeurs du navigateur (screen.avail*) sont fausses dès que deux écrans ont des échelles différentes (Windows 150 % + 100 %),
+    // et sur Mac pour un écran placé au-dessus (availTop = 30 au lieu de -1410).
     const MAC = /Mac/i.test(navigator.platform);
     const zoneUtile = async () => {
-      const aL = screen.availLeft || 0, aW = screen.availWidth, aH = screen.availHeight; let aT = screen.availTop || 0;
-      if (MAC) try { const m = await T.window.currentMonitor(); if (m && m.position) aT = m.position.y / (m.scaleFactor || 1) + (screen.availTop || 0); } catch (e) { /* écran illisible : valeurs du navigateur */ }
-      return [aL, aT, aW, aH];
+      try { const m = await T.window.currentMonitor(); if (m && m.position && m.size) { const z = m.workArea || m; return [z.position.x, z.position.y, z.size.width, z.size.height]; } } catch (e) { /* écran illisible */ }
+      const f = devicePixelRatio || 1; return [(screen.availLeft || 0) * f, (screen.availTop || 0) * f, screen.availWidth * f, screen.availHeight * f];
     };
     document.documentElement.classList.add('appli');
     (async () => {   // au premier lancement de cette version, ou si la cassette sort de la zone utile de l'écran (barre des tâches exclue), on la recentre ; sinon la cassette reste où elle était
       const w = T.window.getCurrentWindow(), f = devicePixelRatio || 1, av = [innerWidth * f, innerHeight * f], pos0 = await w.outerPosition();
       await w.setSize(new T.dpi.LogicalSize(W, H));
-      // Mac : la place remise au démarrage est déjà celle de la grande fenêtre (enregistrée en quittant) : la faire grandir autour de son centre ferait remonter le lecteur d'un cran à chaque lancement
-      if (MAC) await w.setPosition(new T.dpi.PhysicalPosition(pos0.x, pos0.y));
-      else await w.setPosition(new T.dpi.PhysicalPosition(Math.round(pos0.x + (av[0] - W * f) / 2), Math.round(pos0.y + (av[1] - H * f) / 2)));   // la fenêtre grandit autour de son centre : la cassette ne bouge pas
+      // la place remise au démarrage est déjà celle de la grande fenêtre (enregistrée en quittant) : la faire grandir autour de son centre ferait remonter le lecteur d'un cran à chaque lancement
+      await w.setPosition(new T.dpi.PhysicalPosition(pos0.x, pos0.y));   // la fenêtre grandit autour de son centre : la cassette ne bouge pas
       try {
         const [aL, aT, aW, aH] = await zoneUtile(), pos = await w.outerPosition();
-        const cx = pos.x / f + W / 2, cy = pos.y / f + H / 2, mw = lecteur.offsetWidth, mh = lecteur.offsetHeight;   // centre de la cassette à l'écran
+        const cx = pos.x + W * f / 2, cy = pos.y + H * f / 2, mw = lecteur.offsetWidth * f, mh = lecteur.offsetHeight * f;   // centre du lecteur à l'écran (pixels physiques)
         const premiere = localStorage.getItem('kplayer-place') !== 'c3'; localStorage.setItem('kplayer-place', 'c3');
         if (premiere || cy + mh / 2 > aT + aH || cy - mh / 2 < aT || cx - mw / 2 < aL || cx + mw / 2 > aL + aW)
-          await w.setPosition(new T.dpi.LogicalPosition(Math.round(aL + (aW - W) / 2), Math.round(aT + (aH - H) / 2)));
+          await w.setPosition(new T.dpi.PhysicalPosition(Math.round(aL + (aW - W * f) / 2), Math.round(aT + (aH - H * f) / 2)));
       } catch (e) { /* écran illisible : on laisse la fenêtre où elle est */ }
     })();
     let avantMini = null;   // mode miniature : la fenêtre se réduit à la taille de la miniature et va dans le coin en bas à droite de la zone utile ; à la sortie, elle retrouve sa taille et sa place
@@ -903,8 +902,8 @@
         const cs = getComputedStyle(lecteur), ech = parseFloat(cs.getPropertyValue('--mscale')) || 0.34, rel = parseFloat(cs.getPropertyValue('--mdec')) || 0;   // un design plus grand ou relevé (la manette) : la fenêtre miniature s'agrandit pour garder l'autocollant au-dessus, dans la fenêtre
         const MW = Math.max(MW0, Math.ceil(lecteur.offsetWidth * ech + 40)), MH = Math.max(MH0, Math.ceil(lecteur.offsetHeight * ech + rel + 172));
         await w.setSize(new T.dpi.LogicalSize(MW, MH));
-        const [aL, aT, aW, aH] = await zoneUtile();
-        await w.setPosition(new T.dpi.LogicalPosition(Math.round(aL + aW - MW), Math.round(aT + aH - MH)));
+        const [aL, aT, aW, aH] = await zoneUtile(), fm = devicePixelRatio || 1;
+        await w.setPosition(new T.dpi.PhysicalPosition(Math.round(aL + aW - MW * fm), Math.round(aT + aH - MH * fm)));
       },
       async retour() { if (avantMini) { const w = T.window.getCurrentWindow(), a = avantMini; avantMini = null; await w.setSize(new T.dpi.LogicalSize(a.W, a.H)); await w.setPosition(a.pos); } },
       redim(e, coin, min, ratio) {   // ratio : largeur / hauteur du film (0 = libre) ; redimensionner la fenêtre vidéo détachée par un de ses quatre coins (nw, ne, sw, se) ; la fenêtre est sans bordure, la page fait le travail
@@ -928,8 +927,9 @@
       glisser(e) {   // on emporte la fenêtre à la souris : le glissé de Windows la ramènerait dans l'écran dès qu'on la lâche
         const w = T.window.getCurrentWindow(), x0 = e.screenX, y0 = e.screenY, html = document.documentElement; let pret = null, occupe = false, bouge = false, encore = false;
         window.__glisse = true; T.core.invoke('zones', { z: [[-10, -10, innerWidth + 20, innerHeight + 20]] });   // la fenêtre suit la souris avec un léger retard : tant qu'on tient la cassette, rien ne doit devenir traversant, sinon le relâchement est perdu
-        Promise.all([T.core.invoke('curseur'), w.outerPosition()]).then(([c, p]) => { pret = { c, p }; });
-        const suivre = async () => { if (occupe) return; occupe = true; try { while (encore) { encore = false; const c = await T.core.invoke('curseur'); await w.setPosition(new T.dpi.PhysicalPosition(pret.p.x + c[0] - pret.c[0], pret.p.y + c[1] - pret.c[1])); } } finally { occupe = false; } };
+        Promise.all([T.core.invoke('curseur'), w.outerPosition()]).then(([c, p]) => { const f0 = devicePixelRatio || 1; pret = { ox: (c[0] - p.x) / f0, oy: (c[1] - p.y) / f0 }; });   // écart souris / coin de la fenêtre, en unités logiques
+        // en passant sur un écran d'une autre échelle, la fenêtre change de taille en pixels : l'écart suit l'échelle, le lecteur reste sous la main
+        const suivre = async () => { if (occupe) return; occupe = true; try { while (encore) { encore = false; const c = await T.core.invoke('curseur'), f = devicePixelRatio || 1; await w.setPosition(new T.dpi.PhysicalPosition(Math.round(c[0] - pret.ox * f), Math.round(c[1] - pret.oy * f))); } } finally { occupe = false; } };
         const move = (ev) => { if (!bouge && Math.hypot(ev.screenX - x0, ev.screenY - y0) < 5) return; if (!bouge) { bouge = true; html.classList.add('glisse-fen'); } if (pret) { encore = true; suivre(); } };
         const fin = () => { window.__glisse = false; zonesAvant = ''; html.classList.remove('glisse-fen'); ['pointermove', 'pointerup', 'pointercancel'].forEach((t) => removeEventListener(t, t === 'pointermove' ? move : fin, true));
           if (bouge) { const avale = (c) => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', avale, true); setTimeout(() => removeEventListener('click', avale, true), 80); } };   // après un vrai glissé, le clic qui suit est avalé (pas de « pause » en lâchant la fenêtre vidéo)
@@ -959,13 +959,17 @@
       $('#depot').hidden = true;
       if (p.type !== 'drop') { effacerEcart(); return; }
       marquerEcart(px, py); const g = ecartPl; effacerEcart();
-      const st_ = p.paths.filter((c) => /\.(srt|vtt)$/i.test(c));   // un fichier de sous-titres lâché sur le lecteur : pour la vidéo en cours
-      if (st_.length && window.__kpSousTitres) window.__kpSousTitres(st_);
-      p.paths = p.paths.filter((c) => !/\.(srt|vtt)$/i.test(c)); if (!p.paths.length) return;
-      if (g != null) ajouterChemins(p.paths, g, false, false);   // lâché dans la liste du tiroir playlist : le seul cas où on ajoute
-      else ajouterChemins(p.paths, null, true, true);   // lâché ailleurs sur le lecteur : le nouveau son remplace la liste et se lance
+      const sous = p.paths.filter((x) => /\.(srt|vtt)$/i.test(x)), sons = p.paths.filter((x) => !/\.(srt|vtt)$/i.test(x));
+      if (sous.length && window.__kpSousTitres) window.__kpSousTitres(sous[0], sons.length > 0);   // un fichier de sous-titres glissé : il va sur la vidéo (en cours, ou celle glissée avec lui)
+      if (!sons.length) return;
+      if (g != null) enFile(() => ajouterChemins(sons, g, false, false));   // lâché dans la liste du tiroir playlist : le seul cas où on ajoute
+      else enFile(() => ajouterChemins(sons, null, true, true));   // lâché ailleurs sur le lecteur : le nouveau son remplace la liste et se lance
     });
-    T.event.listen('kplayer-ouvrir', (e) => ouvrirRafale(e.payload)); // double-clic sur un MP3 alors que KPlayer est ouvert
+    // double-clic sur un ou plusieurs fichiers alors que KPlayer est ouvert. Windows lance un processus par fichier sélectionné :
+    // les envois qui arrivent ensemble sont regroupés en un seul lot (sinon chacun vidait la liste et il ne restait qu'un mélange au hasard)
+    let ouvertsEnAttente = [], tOuverts = 0;
+    T.event.listen('kplayer-ouvrir', (e) => { ouvertsEnAttente.push(...[].concat(e.payload || [])); clearTimeout(tOuverts);
+      tOuverts = setTimeout(() => { const lot = ouvertsEnAttente; ouvertsEnAttente = []; enFile(() => ajouterChemins(lot, null, true, true)); }, 350); });
   }
 
   // dans un navigateur (pas d'appli Windows) : on emporte quand même le lecteur en l'attrapant ailleurs que sur un bouton
@@ -1192,45 +1196,33 @@
     if (!st.pret || DASH) return; // pas avant d'avoir relu la session précédente (Dashboard : rien à garder)
     const m = st.liste[st.idx];
     localStorage.setItem('kplayer-session', JSON.stringify({
-      chemins: st.liste.map((x) => x.abs).filter(Boolean), courant: m ? m.abs : '', demo: st.liste.some((x) => x.demo), courantDemo: !!(m && m.demo), pos: audio.currentTime || 0, nomPl: st.nomPl, nomPerso: !!st.nomPerso,
+      chemins: st.liste.map((x) => x.abs).filter(Boolean), courant: m ? m.abs : '', pos: audio.currentTime || 0, nomPl: st.nomPl, nomPerso: !!st.nomPerso,
       volume: st.volume, muet: st.muet, alea: st.alea, repete: st.repete, restant: st.restant,
     }));
+    localStorage.setItem('kplayer-demo-dans', st.liste.some((x) => x.demo) ? '1' : '0');   // le morceau de démo n'a pas de chemin sur le disque : on note seulement s'il est dans la liste
   }
   /* tout premier lancement : « Silver Medal » de Kalixy est déjà dans la playlist (chargé, pas lancé). Une seule fois : si on vide la playlist, il ne revient pas. */
-  // plusieurs fichiers ouverts d'un coup depuis l'Explorateur : Windows lance un KPlayer par fichier, qui arrivent l'un après l'autre.
-  // On les rassemble (0,4 s) : ensemble, ils remplacent la liste, au lieu de s'effacer l'un l'autre.
-  let rafale = [], minuterieRafale = 0;
-  function ouvrirRafale(chemins) {
-    rafale = rafale.concat([].concat(chemins || []).filter(Boolean));
-    clearTimeout(minuterieRafale);
-    minuterieRafale = setTimeout(() => { const lot = rafale; rafale = []; if (lot.length) ajouterChemins(lot, null, true, true); }, 400);
-  }
-  async function ajouterDemo() {   // le morceau de démo n'a pas de chemin sur le disque : la session retient seulement qu'il était là
-    const r = await fetch('demo/Silver-Medal.mp3'); if (!r.ok) return -1;
+  async function demoCalixi(ou = null) {   // ou : place dans la liste (0 = en tête, quand on le remet au lancement suivant)
+    const r = await fetch('demo/Silver-Medal.mp3'); if (!r.ok) return;
     const f = new File([await r.blob()], 'Silver-Medal.mp3', { type: 'audio/mpeg' });
-    const n = st.liste.length;
-    await ajouter([f], null, null, { muet: true, ordre: true });
-    if (st.liste.length > n) st.liste[n].demo = true;
-    return st.liste.length > n ? n : -1;
-  }
-  async function demoCalixi() {
-    localStorage.setItem('kplayer-demo', '1');
-    const i = await ajouterDemo(); if (i >= 0) charger(i, false);
+    localStorage.setItem('kplayer-demo', '1'); localStorage.setItem('kplayer-demo-dans', '1');
+    const vide = !st.liste.length, pos = await ajouter([f], ou, null, { muet: true, ordre: true });
+    if (pos != null && st.liste[pos]) st.liste[pos].demo = true;
+    if (vide) charger(0, false);
   }
   async function restaurer(sansPos) {
     let s = null; try { s = JSON.parse(localStorage.getItem('kplayer-session')); } catch (e) { /* rien */ }
     if (!s) return;
     st.volume = typeof s.volume === 'number' ? s.volume : 1; st.muet = !!s.muet; st.alea = !!s.alea; st.repete = s.repete | 0; st.restant = !!s.restant;
     $('#b-alea').classList.toggle('actif', st.alea); $('#b-repete').classList.toggle('actif', st.repete > 0); voir($('#rep1'), st.repete === 2); majVolume();
-    const lot = T && s.chemins && s.chemins.length ? await T.core.invoke('lister', { chemins: s.chemins }).catch(() => null) : null;   // (la maquette ne peut pas rouvrir les fichiers du disque)
-    if (lot && lot.pistes.length) await ajouter(lot.pistes.map(fichierNatif), null, null, { ordre: true, muet: true });
-    const iDemo = s.demo && !sansPos ? await ajouterDemo().catch(() => -1) : -1;   // le morceau de démo revient s'il était encore dans la liste
-    if (!st.liste.length) return;
+    if (!T || !s.chemins || !s.chemins.length) return; // la maquette ne peut pas rouvrir les fichiers du disque
+    const lot = await T.core.invoke('lister', { chemins: s.chemins }).catch(() => null);
+    if (!lot || !lot.pistes.length) return;
+    await ajouter(lot.pistes.map(fichierNatif), null, null, { ordre: true, muet: true });
     if (s.nomPl && s.nomPerso) { st.nomPl = s.nomPl; st.nomPerso = true; }   // seul un nom que tu as écrit toi-même est gardé : sinon, c'est toujours MIXTAPE
-    let i = s.courantDemo && iDemo >= 0 ? iDemo : st.liste.findIndex((m) => s.courant && m.abs.toLowerCase() === s.courant.toLowerCase());
+    let i = st.liste.findIndex((m) => s.courant && m.abs.toLowerCase() === s.courant.toLowerCase());
     charger(i < 0 ? 0 : i, false);
-    const cible = st.liste[i < 0 ? 0 : i];
-    if (!sansPos && i >= 0 && s.pos > 0) audio.addEventListener('loadedmetadata', () => { if (st.liste[st.idx] !== cible) return; audio.currentTime = Math.min(s.pos, (audio.duration || s.pos) - 0.5); majTemps(); }, { once: true });
+    if (!sansPos && i >= 0 && s.pos > 0) audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.min(s.pos, (audio.duration || s.pos) - 0.5); majTemps(); }, { once: true });
   }
   setInterval(() => { if (enLecture()) sauver(); }, 3000);
   audio.addEventListener('pause', sauver); addEventListener('pagehide', sauver);
@@ -1242,8 +1234,9 @@
     const ouverts = [].concat(args || []).filter(Boolean);
     await restaurer(ouverts.length > 0).catch(() => {});
     st.pret = true;
-    if (!ouverts.length && !st.liste.length && !localStorage.getItem('kplayer-demo')) await demoCalixi().catch(() => {});   // tout premier lancement : un morceau de démo, comme les lecteurs d'autrefois
-    if (ouverts.length) ouvrirRafale(ouverts);   // comme en cours de route : le fichier ouvert remplace la liste et se lance
+    if (!ouverts.length && !st.liste.length && !localStorage.getItem('kplayer-demo')) await demoCalixi().catch(() => {});
+    else if (!ouverts.length && localStorage.getItem('kplayer-demo-dans') === '1' && !st.liste.some((x) => x.demo)) await demoCalixi(0).catch(() => {});   // il était encore dans la liste : il revient (seul un retrait volontaire l'enlève)   // tout premier lancement : un morceau de démo, comme les lecteurs d'autrefois
+    if (ouverts.length) enFile(() => ajouterChemins(ouverts, null, true, true));   // comme en cours de route : le fichier ouvert remplace la liste et se lance
   })();
   document.fonts && document.fonts.ready.then(() => afficher());
 })();

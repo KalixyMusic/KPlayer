@@ -140,18 +140,26 @@
     const m = K.st.liste[K.st.idx]; const u = m && stParNom.get(base(m.nom)); if (u) attacher(u);
   }
   async function lireSousTitres(f) {
-    const octets = await f.arrayBuffer();
-    let txt; try { txt = new TextDecoder('utf-8', { fatal: true }).decode(octets); } catch (e) { txt = new TextDecoder('windows-1252').decode(octets); }   // vieux .srt « ANSI » : accents gardés
-    txt = txt.replace(/^﻿/, '').replace(/\r/g, '');
+    const octets = new Uint8Array(await f.arrayBuffer());
+    let txt;   // UTF-8 si le fichier en est, sinon l'« ANSI » de Windows (windows-1252), très courant pour les .srt français
+    try { txt = new TextDecoder('utf-8', { fatal: true }).decode(octets); } catch (e) { txt = new TextDecoder('windows-1252').decode(octets); }
+    txt = txt.replace(/^\uFEFF/, '').replace(/\r/g, '');
     if (!/^WEBVTT/.test(txt)) txt = 'WEBVTT\n\n' + txt.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2'); // SRT -> WebVTT
     const url = URL.createObjectURL(new Blob([txt], { type: 'text/vtt' })); stParNom.set(base(f.name), url);
     const m = K.st.liste[K.st.idx]; if (video && m) { stParNom.set(base(m.nom), url); attacher(url); osd('Sous-titres chargés'); }
   }
   const ST = /\.(srt|vtt)$/i;
-  // appli : un .srt lâché sur le lecteur arrive comme un chemin du disque (app.js le passe ici)
-  window.__kpSousTitres = (chemins) => chemins.forEach(async (c) => {
-    try { const o = await window.__TAURI__.core.invoke('lire_sous_titres', { chemin: c }); lireSousTitres(new File([new Uint8Array(o)], c.split(/[\\/]/).pop())); } catch (e) { /* fichier illisible */ }
-  });
+  // appli : un .srt glissé sur le lecteur arrive par son chemin (le système garde le glisser-déposer) ; app.js le passe ici (kplayer-sous-titres)
+  window.__kpSousTitres = async (chemin, avecVideo) => {
+    try {
+      if (!T) return;
+      await T.core.invoke('lister', { chemins: [chemin] });   // autorise la lecture de ce fichier (portée « asset »)
+      const r = await fetch(T.core.convertFileSrc(chemin)); if (!r.ok) throw new Error(r.status);
+      const nom = chemin.split(/[\\/]/).pop(), b = await r.arrayBuffer();
+      await lireSousTitres({ name: nom, arrayBuffer: async () => b });   // glissé avec sa vidéo : rangé sous son nom, il s'accroche dès que la vidéo du même nom démarre
+      if (!avecVideo && !video) K.aide(K.t('Sous-titres prêts : ils s’afficheront avec la vidéo du même nom'), null, null, 2600);
+    } catch (e) { K.aide(K.t('Impossible de lire ces sous-titres'), null, null, 2200); }
+  };
   const gererFichiers = (liste) => [...liste].filter((f) => ST.test(f.name)).forEach(lireSousTitres);
   document.addEventListener('drop', (e) => gererFichiers(e.dataTransfer ? e.dataTransfer.files : []), true);
   // en capture et en copiant la liste : app.js vide le champ juste après avoir lu les fichiers
@@ -248,7 +256,7 @@
     try {
       if (T) {
         const w = T.window.getCurrentWindow();
-        w.setFullscreen(oui).then(async () => { if (!oui) { try { await w.setMinSize(null); } catch (e) {} } if (!oui && memoFen) { w.setSize(memoFen.s).catch(() => {}); w.setPosition(memoFen.p).catch(() => {}); memoFen = null; } }).catch(() => {});   // à la sortie : la cassette retrouve sa taille et sa place
+        w.setFullscreen(oui).then(async () => { if (!oui) { try { await w.setMinSize(null); } catch (e) {} } if (!oui && memoFen) { const mf = memoFen; memoFen = null; await w.setPosition(mf.p).catch(() => {}); await w.setSize(mf.l || mf.s).catch(() => {}); } }).catch(() => {});   // à la sortie : la cassette retrouve sa taille et sa place
       }
       else if (oui && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
       else if (!oui && document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -260,15 +268,15 @@
   const pasDeFenetre = () => K.aide('La fenêtre détachée existe dans l’appli Windows', null, null, 2400);   // dans un navigateur, la page ne peut pas ouvrir de fenêtre : le bouton reste visible (pour voir le design) et le dit
   bDet.addEventListener('click', (e) => { e.stopPropagation(); if (!T) return pasDeFenetre(); if (!fenetre) fenetreOnOff(true); });
   const ratioFilm = () => (v.videoWidth > 0 && v.videoHeight > 0 ? v.videoWidth / v.videoHeight : 0);
-  const minFen = (r) => { if (!(r > 0)) return MIN_FEN; const iw = Math.max(360, 330 * r); return [Math.round(iw + 68), Math.round(iw / r + 68)]; };   // taille minimale de la fenêtre pour ce format : l'image garde au moins 360 px de large, et jamais déformée (un film vertical reste haut et étroit)
+  let hMaxFen = 0;   // hauteur utile de l'écran (logique) : un film vertical (TikTok) ne doit pas imposer une fenêtre plus haute que l'écran
+  const minFen = (r) => { if (!(r > 0)) return MIN_FEN; let iw = Math.max(360, 330 * r); if (hMaxFen && iw / r + 68 > hMaxFen) iw = Math.max(120, (hMaxFen - 68) * r); return [Math.round(iw + 68), Math.round(iw / r + 68)]; };   // taille minimale de la fenêtre pour ce format : l'image garde au moins 360 px de large, et jamais déformée (un film vertical reste haut et étroit)
   async function tailleFen(centrer) {   // fenêtre détachée : au format du film, dans 70 % de l'écran ; la taille minimale suit le format
     if (!T) return; const w = T.window.getCurrentWindow(), m = await T.window.currentMonitor(); if (!m) return;
-    const f = m.scaleFactor || devicePixelRatio || 1, r = ratioFilm(), mg = 68 * f; let mn = minFen(r);   // échelle de l'écran où est la fenêtre (deux écrans à 150 % et 100 %)
-    const hl = m.size.height / f * 0.8;   // un film vertical (TikTok) : la taille minimale tient dans l'écran, barre des tâches comprise
-    if (r > 0 && mn[1] > hl) mn = [Math.round((hl - 68) * r + 68), Math.round(hl)];
+    const zu = m.workArea || m; hMaxFen = Math.floor(zu.size.height / (m.scaleFactor || 1) * 0.9);   // 90 % de la hauteur utile (barre des tâches / menus exclues)
+    const f = devicePixelRatio || 1, r = ratioFilm(), mn = minFen(r), mg = 68 * f;
     const p0 = await w.outerPosition(), s0 = await w.innerSize();
     await w.setMinSize(new T.dpi.LogicalSize(mn[0], mn[1])).catch(() => {});
-    let FW = Math.max(Math.round(m.size.width * 0.7), Math.min(960, m.size.width)), FH = Math.max(Math.round(m.size.height * 0.7), Math.min(600, m.size.height));
+    let FW = Math.max(Math.round(zu.size.width * 0.7), Math.min(960, zu.size.width)), FH = Math.max(Math.round(zu.size.height * 0.7), Math.min(600, zu.size.height));
     if (r > 0) { let iw = Math.min(FW - mg, (FH - mg) * r); iw = Math.max(iw, (mn[0] - 68) * f); FW = Math.round(iw + mg); FH = Math.round(iw / r + mg); }
     await w.setSize(new T.dpi.PhysicalSize(FW, FH));
     if (centrer) await w.center(); else await w.setPosition(new T.dpi.PhysicalPosition(Math.round(p0.x + (s0.width - FW) / 2), Math.round(p0.y + (s0.height - FH) / 2)));   // un autre film pendant la fenêtre : on garde le même centre
@@ -291,7 +299,7 @@
   let cinema = false, ficheOuverte = false;               // cinéma : plein écran, barre cachée
   function allerGrand() {
     if (!video) return; grand = true; fenetre = false; lecteur.classList.remove('fenetre'); bascule(); reveiller();
-    if (T) { const w = T.window.getCurrentWindow(); Promise.all([w.innerSize(), w.outerPosition()]).then(([s, p]) => { memoFen = { s, p }; }).catch(() => {}).finally(() => pleinEcran(true)); }   // on retient la taille et la place de la cassette
+    if (T) { const w = T.window.getCurrentWindow(); Promise.all([w.innerSize(), w.outerPosition()]).then(([s, p]) => { memoFen = { s, p, l: new T.dpi.LogicalSize(s.width / (devicePixelRatio || 1), s.height / (devicePixelRatio || 1)) }; }).catch(() => {}).finally(() => pleinEcran(true)); }   // on retient la taille et la place de la cassette
     else pleinEcran(true);
   }
   function quitterGrand(instant) { if (!grand) return; const etaitFen = fenetre; grand = false; cinema = false; fenetre = false; lecteur.classList.remove('fenetre'); if (ficheOuverte) ficheOnOff(false); clearTimeout(minuterie); lecteur.classList.remove('repos'); bascule(instant, etaitFen); pleinEcran(false); }
@@ -301,7 +309,7 @@
   $('#e-agrandir').addEventListener('click', (e) => { e.stopPropagation(); grandOuPetit(); });
   async function detacher() {   // de la cassette directement à la fenêtre vidéo détachée (sans passer par le plein écran)
     if (!video || grand || !T) return; grand = true; fenetre = false; lecteur.classList.remove('fenetre'); bascule(false, true); reveiller();
-    try { const w = T.window.getCurrentWindow(), [s, p] = await Promise.all([w.innerSize(), w.outerPosition()]); memoFen = { s, p }; } catch (e) {}   // on retient la taille et la place de la cassette : la croix l'y ramène
+    try { const w = T.window.getCurrentWindow(), [s, p] = await Promise.all([w.innerSize(), w.outerPosition()]); memoFen = { s, p, l: new T.dpi.LogicalSize(s.width / (devicePixelRatio || 1), s.height / (devicePixelRatio || 1)) }; } catch (e) {}   // on retient la taille et la place de la cassette : la croix l'y ramène
     await fenetreOnOff(true);
   }
   $('#e-detacher').addEventListener('click', (e) => { e.stopPropagation(); if (!T) return pasDeFenetre(); detacher(); });
@@ -544,14 +552,21 @@
     vis.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
   document.addEventListener('pointermove', reveiller);
+  // après un clic à la souris, un bouton ne garde pas le focus : Espace et les flèches reviennent à la vidéo (avant : Espace « recliquait » le dernier bouton)
+  document.addEventListener('pointerup', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType !== '' && !b.closest('input, textarea')) setTimeout(() => b.blur(), 0); }, true);
 
   /* ================= écran de veille : pas de mise en veille pendant un film ================= */
-  let verrou = null;
+  let verrou = null, demande = null;   // demande : la demande de verrou en cours (deux appels rapprochés ne prennent plus deux verrous, dont un jamais rendu)
   async function veille() {
     try {
-      if (video && !v.paused && !verrou && navigator.wakeLock) { verrou = await navigator.wakeLock.request('screen'); verrou.addEventListener('release', () => { verrou = null; }); }
-      else if ((!video || v.paused) && verrou) { await verrou.release(); verrou = null; }
-    } catch (e) { verrou = null; }
+      if (demande) await demande.catch(() => {});
+      if (video && !v.paused && !verrou && navigator.wakeLock) {
+        demande = navigator.wakeLock.request('screen'); const l = await demande; demande = null;
+        verrou = l; l.addEventListener('release', () => { if (verrou === l) verrou = null; });
+        if (!video || v.paused) { await l.release(); verrou = null; }   // la vidéo s'est arrêtée pendant la demande
+      }
+      else if ((!video || v.paused) && verrou) { const l = verrou; verrou = null; await l.release(); }
+    } catch (e) { demande = null; verrou = null; }
   }
   v.addEventListener('play', () => { veille(); reveiller(); }); v.addEventListener('pause', () => { veille(); reveiller(); }); v.addEventListener('ended', veille);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') veille(); });
@@ -561,9 +576,8 @@
     reveiller();
     if (e.key === 'Escape' && menusOuverts()) { fermerMenuCC(); return; }   // Échap ferme d'abord l'étiquette CC
     if (e.key === 'Escape' && mini) { basculerMini(); return; }          // puis ressort du mode minimisé
-    if (e.key === 'Escape' && grand) { quitterGrand(); return; }          // Échap sort du plein écran, même après un clic sur un bouton
-    const c = e.target; if (c.closest && c.closest('input, textarea, select')) return;
-    if (c.closest && c.closest('button, [role="button"]')) { if (!grand) return; c.blur(); }   // plein écran : après un clic sur un bouton, Espace et les flèches restent des raccourcis
+    if (e.key === 'Escape' && grand) { quitterGrand(); return; }          // puis sort du plein écran, même si un bouton a gardé le focus
+    const c = e.target; if (c.closest && c.closest('input, textarea, button, [role="button"], select')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const saut = (s) => { if (v.duration) { v.currentTime = clamp(v.currentTime + s, 0, v.duration); majBarre(); } };   // pas d'autocollant : la barre et le temps bougent déjà
     switch (e.key) {
@@ -627,17 +641,20 @@
     } catch (e) { ctx = null; }
   }
   v.addEventListener('play', () => { if (ctx && ctx.state === 'suspended') ctx.resume(); });
+  // rien ne joue (ni fichier, ni Spotify) : le moteur audio se met en pause au bout de 5 s, il ne consomme plus de processeur
+  let tSusp = 0; const enSommeil = () => { clearTimeout(tSusp); tSusp = setTimeout(() => { if (ctx && !window.__kpDash && v.paused && !synT && ctx.state === 'running') ctx.suspend().catch(() => {}); }, 5000); };
+  v.addEventListener('pause', enSommeil); v.addEventListener('ended', enSommeil);
   /* VU-mètres pour Spotify : le son protégé ne passe pas dans la page, on injecte un signal de rythme (grave en pulsation, médiums et aigus irréguliers) dans les mêmes analyseurs */
   let syn = null, synT = 0;
   K.vuSynth = (oui) => {
-    if (!oui) { clearInterval(synT); synT = 0; if (syn) { const t0 = ctx.currentTime; [syn.b, syn.m, syn.h].forEach((n) => n.gain.setTargetAtTime(0, t0, 0.08)); } return; }
+    if (!oui) { clearInterval(synT); synT = 0; if (syn) { const t0 = ctx.currentTime, sy = syn; syn = null; [sy.b, sy.m, sy.h].forEach((n) => n.gain.setTargetAtTime(0, t0, 0.08)); setTimeout(() => { try { sy.s.stop(); sy.s.disconnect(); } catch (e) {} }, 400); } return; }   // le bruit s'éteint en douceur puis s'arrête vraiment (avant : il tournait toute la journée)
     initAudio(); if (!ctx || synT) return;
     if (!syn) {
       const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true;
       const mix = ctx.createGain(), gL = ctx.createGain(), gR = ctx.createGain();
       const voie = (type, f, q) => { const fl = ctx.createBiquadFilter(), g2 = ctx.createGain(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; g2.gain.value = 0; s.connect(fl); fl.connect(g2); g2.connect(mix); return g2; };
-      syn = { b: voie('lowpass', 160, 0.7), m: voie('bandpass', 1400, 0.6), h: voie('highpass', 6000, 0.7), L: gL, R: gR };
+      syn = { s, b: voie('lowpass', 160, 0.7), m: voie('bandpass', 1400, 0.6), h: voie('highpass', 6000, 0.7), L: gL, R: gR };
       mix.connect(anF); mix.connect(gL); mix.connect(gR); gL.connect(anL); gR.connect(anR); s.start();
     }
     synT = setInterval(() => {
