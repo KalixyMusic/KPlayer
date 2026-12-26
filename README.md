@@ -6,7 +6,9 @@
 
 ![KPlayer, Lueur design](docs/images/kplayer-lueur.jpg)
 
-> Status: v2.0 for Windows 10 and 11. Built with Tauri. Free and open source.
+**Download v2.1:** [Windows 10 and 11](https://github.com/KalixyMusic/KPlayer/releases/download/v2.1.0/KPlayer_2.1.0_x64-setup.exe) · [Mac, Apple chip (M1 or newer)](https://github.com/KalixyMusic/KPlayer/releases/download/v2.1.0/KPlayer_2.1.0_aarch64.dmg)
+
+> Free and open source. Built with Tauri. How to open it the first time: see the [release notes](https://github.com/KalixyMusic/KPlayer/releases/latest).
 
 ## The story
 
@@ -121,7 +123,7 @@ That is all. The Client ID is saved, so next time it is one click.
 
 ## Video formats
 
-KPlayer uses the Windows video engine: it stays light and ships no decoders of its own.
+KPlayer uses the video engine of your system: it stays light and ships no decoders of its own. The list below is for Windows; on Mac, the formats that play may differ.
 
 - **MP4 / MKV / MOV in H.264, WebM (VP8, VP9, AV1)**: play out of the box.
 - **HEVC / H.265** (iPhone videos, many recent apps): needs Microsoft's paid extension (about $1, one time): [HEVC Video Extensions](https://apps.microsoft.com/detail/9nmzlz57r3t7). Without it you hear the sound but the picture stays black.
