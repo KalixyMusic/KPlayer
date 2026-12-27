@@ -2,7 +2,7 @@
 
 **A tiny music and video player with real style.** Simple, fast, featherweight, and with no trackers.
 
-[Version française](LISEZMOI.md)
+**Website: [k-player.com](https://k-player.com)** · [Version française](LISEZMOI.md)
 
 ![KPlayer, Lueur design](docs/images/kplayer-lueur.jpg)
 

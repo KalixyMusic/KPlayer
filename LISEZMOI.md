@@ -2,7 +2,7 @@
 
 **Un petit lecteur de musique et de vidéo qui a de la gueule.** Simple, rapide, poids plume, et sans traceur.
 
-[English version](README.md)
+**Site : [k-player.com](https://k-player.com/fr)** · [English version](README.md)
 
 ![KPlayer, design Lueur](docs/images/kplayer-lueur.jpg)
 
