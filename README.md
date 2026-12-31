@@ -6,7 +6,7 @@
 
 ![KPlayer, Lueur design](docs/images/kplayer-lueur.jpg)
 
-**Download v2.1:** [Windows 10 and 11](https://github.com/KalixyMusic/KPlayer/releases/download/v2.1.0/KPlayer_2.1.0_x64-setup.exe) · [Mac, Apple chip (M1 or newer)](https://github.com/KalixyMusic/KPlayer/releases/download/v2.1.0/KPlayer_2.1.0_aarch64.dmg)
+**Download:** [Windows 10 and 11, v2.2](https://github.com/KalixyMusic/KPlayer/releases/download/v2.2.0/KPlayer_2.2.0_x64-setup.exe) · [Mac, Apple chip (M1 or newer), v2.1](https://github.com/KalixyMusic/KPlayer/releases/download/v2.1.0/KPlayer_2.1.0_aarch64.dmg)
 
 > Free and open source. Built with Tauri. How to open it the first time: see the [release notes](https://github.com/KalixyMusic/KPlayer/releases/latest).
 
@@ -20,7 +20,7 @@ Today, it is hard to find a player that is **free, open, tracker-free, simple an
 
 KPlayer comes from that gap, with one stubborn idea: **keep only what you need, and make it beautiful.** A small retro object sitting on your desktop. Open it, drop your files on it, and it plays. Right away.
 
-Then we wanted to watch our music videos too. Instead of adding a second app, the player learned to play video: a drawer slides out above the player, and one click goes fullscreen.
+Then we wanted to watch our music videos too. Instead of adding a second app, the player learned to play video: a drawer slides out above the player, and one click goes fullscreen. Double-click a video on your computer and it opens fullscreen right away.
 
 Then came Spotify, for Premium accounts: your library opens in the same drawer, and the sound comes out of the K-Player.
 

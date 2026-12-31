@@ -358,7 +358,7 @@ body.mode-video #b-alea.cc-on .cc-txt, body.mode-video #b-alea:hover .cc-txt { f
 .fiche-film[data-m="helix"] .tape-cover__face--front, .fiche-film[data-m="helix"] .tape-cover__face--back { background-image: linear-gradient(var(--c0), var(--c0)); background-size: 100% 112px; background-repeat: no-repeat; }
 .fiche-film[data-m="helix"] .tape-cover__face--front .frontbrand__text, .fiche-film[data-m="helix"] .tape-cover__face--front .kv-meta { color: #fff; opacity: 1; }
 /* logo KPlayer : le fichier logo-kplayer.svg sert de masque, il prend la couleur du texte de la pochette */
-.fiche-film .kv-kp { display: inline-block; height: var(--h, 36px); aspect-ratio: 1005.5 / 232; background: currentColor; -webkit-mask: url("logo-kplayer.svg?v=1.1") no-repeat left center / contain; mask: url("logo-kplayer.svg?v=1.1") no-repeat left center / contain; vertical-align: top; }
+.fiche-film .kv-kp { display: inline-block; height: var(--h, 36px); aspect-ratio: 1070.16 / 232; background: currentColor; -webkit-mask: url("logo-kplayer.svg?v=2") no-repeat left center / contain; mask: url("logo-kplayer.svg?v=2") no-repeat left center / contain; vertical-align: top; }
 .fiche-film .kv-kp-p { display: flex; justify-content: flex-end; }
 
 /* la barre du lecteur reprend la couleur de la coque de la cassette (--coque) ; le texte et les icônes sont clairs ou foncés selon sa luminosité */
@@ -414,7 +414,7 @@ body.mode-video #b-alea.cc-on .cc-txt, body.mode-video #b-alea:hover .cc-txt { f
   #lecteur.grand .rb-btn[data-act="cc"] svg, #lecteur.grand .rb-btn[data-act="rep"] svg { width: 12px; height: 12px; }
 }
 
-/* ================= fenêtre vidéo détachée : croix pour la renvoyer dans la cassette, quatre coins pour la redimensionner ================= */
+/* ================= plein écran et fenêtre vidéo détachée : « réduire » renvoie dans la cassette, la croix ferme, quatre coins pour la redimensionner ================= */
 .fen-croix, .fen-coin { display: none; }
 #lecteur.fenetre .fen-croix, #lecteur.grand .fen-croix {
   position: absolute; top: 10px; right: 10px; z-index: 6; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; display: grid; place-items: center; cursor: pointer;
@@ -422,6 +422,7 @@ body.mode-video #b-alea.cc-on .cc-txt, body.mode-video #b-alea:hover .cc-txt { f
 }
 #lecteur.fenetre .ecran-vue:hover .fen-croix, #lecteur.fenetre .fen-croix:focus-visible, #lecteur.grand .ecran-vue:hover .fen-croix, #lecteur.grand .fen-croix:focus-visible { opacity: 1; transform: none; }
 #lecteur.fenetre .fen-croix:hover, #lecteur.grand .fen-croix:hover { color: var(--accent); outline: none; }
+#lecteur.fenetre .fen-reduire, #lecteur.grand .fen-reduire { right: 44px; }
 .fen-croix svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 /* fenêtre vidéo détachée : l'image flotte dans une marge transparente de 34 px, et les arcs orange des coins se posent dehors, comme sur la cassette */
 #lecteur.fenetre #ecran { inset: 34px; }
@@ -439,7 +440,8 @@ body.mode-video #b-alea.cc-on .cc-txt, body.mode-video #b-alea:hover .cc-txt { f
 #lecteur.fenetre .e-vol { right: 76px; }
 @media (max-width: 960px) { #lecteur.fenetre .e-vol { right: 52px; } }
 @media (max-width: 560px) { #lecteur.fenetre .e-vol { right: auto; left: 8px; } }
-#lecteur.grand.repos .fen-croix { opacity: 0; }   /* la barre se retire : la croix aussi */
+#lecteur.grand.repos .fen-croix { opacity: 0; pointer-events: none; }   /* la barre se retire : ces deux boutons aussi ; invisibles, ils ne se cliquent pas */
+html.depart-video #lecteur { opacity: 0 !important; }   /* lancé par une vidéo : rien à l'écran avant le plein écran */
 
 /* plein écran étroit : mêmes positions qu'avant, mais avec la spécificité du bouton « détacher » (sinon les règles ci-dessus ne s'appliquent plus) ; le volume se range après le « i » et disparaît quand il n'y a vraiment plus de place */
 @media (max-width: 960px) {

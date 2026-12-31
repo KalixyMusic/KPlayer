@@ -1,6 +1,6 @@
 [package]
 name = "kplayer2"
-version = "2.1.0"
+version = "2.2.0"
 description = "KPlayer 2 : lecteur audio et vidéo rétro à designs libres"
 edition = "2021"
 

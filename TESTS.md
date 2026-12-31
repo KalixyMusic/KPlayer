@@ -33,7 +33,9 @@ These points can only be checked in the compiled app (the web preview and the te
 
 ## 5. Video
 - [ ] A video starts in the top drawer. If another panel was open (Spotify library, menu), the video takes its place.
-- [ ] Fullscreen, then the "detach" button: a window with the video's proportions, movable, resizable by its 4 corners **without distortion**; the cross sends it back to the player.
+- [ ] Fullscreen, then the "detach" button: a window with the video's proportions, movable, resizable by its 4 corners **without distortion**; "shrink" (top right) sends it back to the player, the cross closes the player.
+- [ ] Double-click a video in the file explorer, with the player closed, then open: it opens in full screen. Dropped on the player: it shows in the top drawer.
+- [ ] Close with the cross from full screen, start KPlayer again: it reopens where it was before.
 - [ ] "i" button (in fullscreen): the video info card appears (3D VHS box, or the design's own).
 - [ ] Subtitles and audio tracks: menus in the design's style.
 - [ ] A video the system cannot play (e.g. HEVC) shows a clear message.

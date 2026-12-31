@@ -442,11 +442,11 @@
   // les ajouts passent l'un après l'autre : deux lots arrivés en même temps ne se mélangent plus (le 2e attend que le 1er ait fini)
   let fileAjouts = Promise.resolve();
   const enFile = (fn) => (fileAjouts = fileAjouts.then(fn).catch((e) => { console.warn(e); aide('Impossible d’ouvrir ces fichiers', null, null, 2200); }));
-  async function ajouterChemins(chemins, ou, jouer, remplacer) {   // remplacer : comme tous les lecteurs, ouvrir ou lâcher un fichier sur le lecteur remplace la liste et le lance
+  async function ajouterChemins(chemins, ou, jouer, remplacer, direct) {   // direct : double-clic dans Windows ou le Finder, une vidéo s'ouvre tout de suite en plein écran (voir majMode dans video.js) ; remplacer : comme tous les lecteurs, ouvrir ou lâcher un fichier sur le lecteur remplace la liste et le lance
     chemins = [].concat(chemins || []).filter(Boolean); if (!chemins.length) return;
     const lot = await T.core.invoke('lister', { chemins });
     if (!lot.pistes.length) return aide('Aucun son lisible ici', null, null, 1800);
-    if (remplacer) viderListe();
+    if (remplacer) { viderListe(); window.__kpDirect = !!direct; }
     const pos = await ajouter(lot.pistes.map(fichierNatif), ou, lot.dossier || lot.playlist);
     if (!jouer || pos == null) return;
     if (pos !== st.idx) return charger(pos);
@@ -586,8 +586,8 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'audio/x-mpegurl' })); a.download = st.nomPl.toLowerCase() + '.m3u'; a.click();
   });
   $('#pl-ouvrir').addEventListener('click', () => {
-    if (!T) return aide('Ouvrir un .m3u : dans l’appli Windows', null, null, 2200);
-    T.dialog.open({ title: 'Ouvrir une playlist', filters: [{ name: 'Playlist', extensions: ['m3u', 'm3u8'] }] }).then((c) => c && enFile(() => ajouterChemins(c, null, false)));
+    if (!T) return $('#choix').click();
+    T.dialog.open({ multiple: true, title: t('Ajouter des musiques ou une playlist'), filters: [{ name: t('Musiques et playlists'), extensions: [...FILTRE_AUDIO[0].extensions, 'm3u', 'm3u8'] }] }).then((c) => c && enFile(() => ajouterChemins(c, null, false)));
   });
 
   /* ---------- tiroir des infos (gauche) ---------- */
@@ -729,9 +729,13 @@
       if (window.gsap) gsap.fromTo(r, { opacity: 0, x: 12 }, { opacity: 1, x: 0, duration: 0.25, ease: 'power2.out' });
       minuteur = setTimeout(desarmer, 3000); return;
     }
+    quitter();
+  }
+  function quitter(fondu) {   // ferme pour de bon ; fondu : depuis le plein écran ou la fenêtre vidéo, l'image s'efface au lieu de disparaître d'un coup
     desarmer(); audio.pause(); sauver();
-    if (T) return T.window.getCurrentWindow().close();
-    aide('Fermé (dans l’appli Windows, la fenêtre se ferme)', null, null, 2200);
+    if (!T) return aide('Fermé (dans l’appli Windows, la fenêtre se ferme)', null, null, 2200);
+    const clore = () => T.window.getCurrentWindow().close();
+    if (fondu && window.gsap && !reduit) gsap.to(lecteur, { opacity: 0, duration: 0.2, ease: 'power2.out', overwrite: true, onComplete: clore }); else clore();
   }
   function reduire() { desarmer(); if (window.__mini) return window.__mini.basculer(); if (T) return T.window.getCurrentWindow().minimize(); aide('Réduit (dans l’appli Windows)', null, null, 1800); }
 
@@ -871,8 +875,9 @@
       const f = devicePixelRatio || 1; return [(screen.availLeft || 0) * f, (screen.availTop || 0) * f, screen.availWidth * f, screen.availHeight * f];
     };
     document.documentElement.classList.add('appli');
-    (async () => {   // au premier lancement de cette version, ou si la cassette sort de la zone utile de l'écran (barre des tâches exclue), on la recentre ; sinon la cassette reste où elle était
-      const w = T.window.getCurrentWindow(), f = devicePixelRatio || 1, av = [innerWidth * f, innerHeight * f], pos0 = await w.outerPosition();
+    const prete = (async () => {   // au premier lancement de cette version, ou si la cassette sort de la zone utile de l'écran (barre des tâches exclue), on la recentre ; sinon la cassette reste où elle était
+      let retour = null; try { retour = JSON.parse(localStorage.getItem('kplayer-retour')); } catch (e) { /* rien */ } localStorage.removeItem('kplayer-retour');   // fermé en plein écran ou en fenêtre vidéo : la place enregistrée est celle de la vidéo, on reprend celle du lecteur
+      const w = T.window.getCurrentWindow(), f = devicePixelRatio || 1, av = [innerWidth * f, innerHeight * f], pos0 = retour || await w.outerPosition();
       await w.setSize(new T.dpi.LogicalSize(W, H));
       // la place remise au démarrage est déjà celle de la grande fenêtre (enregistrée en quittant) : la faire grandir autour de son centre ferait remonter le lecteur d'un cran à chaque lancement
       await w.setPosition(new T.dpi.PhysicalPosition(pos0.x, pos0.y));   // la fenêtre grandit autour de son centre : la cassette ne bouge pas
@@ -888,6 +893,7 @@
     const MW0 = 280, MH0 = 290;   // miniature (177 × 112) + sa barre + l'autocollant du titre au-dessus
     new MutationObserver(() => { if (!lecteur.classList.contains('grand') && window.__fen && window.__fen.enAttente) { window.__fen.enAttente = false; setTimeout(() => window.__fen.adapter(), 400); } }).observe(lecteur, { attributes: true, attributeFilter: ['class'] });   // design changé en plein écran : la fenêtre s'ajuste au retour
     window.__fen = {
+      prete,   // la fenêtre a sa taille et sa place de départ
       async adapter() {   // un design change les marges ou la taille du dessin : la fenêtre se réajuste autour de son centre (la cassette ne bouge pas à l'écran)
         if (lecteur.classList.contains('grand')) { this.enAttente = true; return; }   // plein écran ou fenêtre détachée : on ne touche pas à la fenêtre maintenant
         if (avantMini || window.__glisse) return;
@@ -969,7 +975,7 @@
     // les envois qui arrivent ensemble sont regroupés en un seul lot (sinon chacun vidait la liste et il ne restait qu'un mélange au hasard)
     let ouvertsEnAttente = [], tOuverts = 0;
     T.event.listen('kplayer-ouvrir', (e) => { ouvertsEnAttente.push(...[].concat(e.payload || [])); clearTimeout(tOuverts);
-      tOuverts = setTimeout(() => { const lot = ouvertsEnAttente; ouvertsEnAttente = []; enFile(() => ajouterChemins(lot, null, true, true)); }, 350); });
+      tOuverts = setTimeout(() => { const lot = ouvertsEnAttente; ouvertsEnAttente = []; enFile(() => ajouterChemins(lot, null, true, true, true)); }, 350); });
   }
 
   // dans un navigateur (pas d'appli Windows) : on emporte quand même le lecteur en l'attrapant ailleurs que sur un bouton
@@ -1226,17 +1232,20 @@
   }
   setInterval(() => { if (enLecture()) sauver(); }, 3000);
   audio.addEventListener('pause', sauver); addEventListener('pagehide', sauver);
-  window.__kp = { st, majVolume, aide, lecturePause, suivant, precedent, t, defiler, arreter, charger, afficher, rendreListe, majTags, tiroir, svg, svgEl, enLecture }; // pont pour video.js (prototype)
+  window.__kp = { quitter, st, majVolume, aide, lecturePause, suivant, precedent, t, defiler, arreter, charger, afficher, rendreListe, majTags, tiroir, svg, svgEl, enLecture }; // pont pour video.js (prototype)
   ['b-alea', 'b-repete', 'b-muet', 'b-temps'].forEach((id) => $('#' + id).addEventListener('click', () => setTimeout(sauver)));
   if (DASH) initDash();
   if (!DASH) (async () => { // un MP3 ouvert par double-clic passe devant la reprise : pas de retour à la seconde sauvée
     const args = T ? await T.core.invoke('args_depart').catch(() => []) : [];
     const ouverts = [].concat(args || []).filter(Boolean);
+    if (/\.(mp4|m4v|mov|mkv|webm)$/i.test(ouverts[0] || '')) {   // lancé par une vidéo : le lecteur reste invisible jusqu'au plein écran, pour ne pas le voir passer (5 s au plus, si le fichier tarde)
+      document.documentElement.classList.add('depart-video'); setTimeout(() => document.documentElement.classList.remove('depart-video'), 5000);
+    }
     await restaurer(ouverts.length > 0).catch(() => {});
     st.pret = true;
     if (!ouverts.length && !st.liste.length && !localStorage.getItem('kplayer-demo')) await demoCalixi().catch(() => {});
     else if (!ouverts.length && localStorage.getItem('kplayer-demo-dans') === '1' && !st.liste.some((x) => x.demo)) await demoCalixi(0).catch(() => {});   // il était encore dans la liste : il revient (seul un retrait volontaire l'enlève)   // tout premier lancement : un morceau de démo, comme les lecteurs d'autrefois
-    if (ouverts.length) enFile(() => ajouterChemins(ouverts, null, true, true));   // comme en cours de route : le fichier ouvert remplace la liste et se lance
+    if (ouverts.length) enFile(() => ajouterChemins(ouverts, null, true, true, true));   // comme en cours de route : le fichier ouvert remplace la liste et se lance
   })();
   document.fonts && document.fonts.ready.then(() => afficher());
 })();

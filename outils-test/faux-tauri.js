@@ -23,7 +23,7 @@ const STUB = () => {
       convertFileSrc: (p) => 'http://asset.localhost/' + encodeURIComponent(p),
       invoke: async (cmd, a) => { log.appels.push([cmd]);
         if (cmd === 'zones') { log.zones = a.z; return; }
-        if (cmd === 'args_depart') return [];
+        if (cmd === 'args_depart') return window.__exeArgs || [];
         if (cmd === 'curseur') return [0, 0];
         if (cmd === 'perso') return { racine: 'C:\\Users\\x\\Documents\\KPlayer2', pochette: null, skins: [], langues: [] };
         if (cmd === 'lister') return { dossier: null, playlist: null, pistes: (a.chemins || []).map((c) => ({ chemin: c, nom: c.split(/[\\/]/).pop(), taille: 1000, modif: 0, relatif: c.split(/[\\/]/).pop() })) };
@@ -38,6 +38,7 @@ module.exports = async function lancer(skin, opts = {}) {
   await p.exposeFunction('__exeTaille', async (w, h) => { await p.setViewportSize({ width: Math.max(200, Math.round(w)), height: Math.max(200, Math.round(h)) }); });
   await p.addInitScript(STUB);
   await p.addInitScript((sk) => { if (!sessionStorage.getItem('exe-ok')) { localStorage.clear(); sessionStorage.setItem('exe-ok', '1'); } if (sk) localStorage.setItem('kplayer-skin', sk); }, opts.skinCle ? skin : null);
+  if (opts.avant) await p.addInitScript(opts.avant);   // fichiers du démarrage, session enregistrée…
   await p.goto(URL + '/?skin=' + skin); await p.waitForTimeout(2500);
   return { b, p, errs };
 };

@@ -33,7 +33,9 @@ Ces points ne peuvent être vérifiés que dans l'appli compilée. Ils reprennen
 
 ## 5. Vidéo
 - [ ] Une vidéo se lance dans le tiroir du haut. Si un autre panneau était ouvert (bibliothèque Spotify, menu), la vidéo prend sa place.
-- [ ] Plein écran, puis bouton « détacher » : une fenêtre aux proportions du film, déplaçable, redimensionnable par les 4 coins **sans déformation** ; la croix la renvoie au lecteur.
+- [ ] Plein écran, puis bouton « détacher » : une fenêtre aux proportions du film, déplaçable, redimensionnable par les 4 coins **sans déformation** ; « réduire » (en haut à droite) la renvoie au lecteur, la croix ferme le lecteur.
+- [ ] Double-clic sur une vidéo dans l’explorateur, lecteur éteint puis ouvert : elle s’ouvre en plein écran. Glissée sur le lecteur : elle passe dans le tiroir du haut.
+- [ ] Fermer avec la croix depuis le plein écran, relancer KPlayer : il se rouvre à sa place d’avant.
 - [ ] Bouton i (en plein écran) : la fiche du film apparaît (boîte VHS 3D, ou celle du design).
 - [ ] Sous-titres et pistes audio : menus dans le style du design.
 - [ ] Une vidéo que le système ne sait pas lire (ex. HEVC) affiche un message clair.

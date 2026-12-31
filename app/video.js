@@ -60,7 +60,10 @@
     document.body.classList.toggle('mode-video', video);
     $('#b-alea').classList.toggle('cc-on', video && sousTitresAffiches());
     veille();
-    if (video && !ferme_a_la_main) ouvrir(false);          // une vidéo : l'écran sort tout seul (sauf si on l'a rentré à la main)
+    const direct = window.__kpDirect && K.st.idx >= 0; let enDirect = false; if (direct) window.__kpDirect = false;   // liste vide : c'est encore l'ancien fichier qui finit de se charger
+    if (video && direct && !grand) { enDirect = true; pleinDirect(); }   // double-clic sur une vidéo : plein écran tout de suite
+    else if (direct) document.documentElement.classList.remove('depart-video');
+    if (video && !ferme_a_la_main && !enDirect) ouvrir(false);          // une vidéo : l'écran sort tout seul (sauf si on l'a rentré à la main)
     if (video) document.dispatchEvent(new CustomEvent('kplayer-film'));   // un film démarre : la bibliothèque Spotify doit lui céder la place
     if (!video && grand) {                                // plus d'image : on sort du grand écran en douceur (l'écran se replie vers la mixtape pendant que la pochette de la musique apparaît en fondu)
       quitterGrand(reduit);
@@ -225,7 +228,8 @@
     if (el.hasAttribute('title')) { el.dataset.aide = el.getAttribute('title'); el.removeAttribute('title'); }
     survolAide = el; clearTimeout(attAide); const px = e.clientX, py = e.clientY;
     attAide = setTimeout(() => { const r = el.getBoundingClientRect(); if (el.classList.contains('poignee')) { const L = lecteur.getBoundingClientRect(), T = trap.getBoundingClientRect(); K.aide(el.dataset.aide, L.left + L.width / 2, T.top - 6, 0); }   // les poignées : l'étiquette se pose au-dessus de la cassette, centrée, comme « Écran / afficheur »
-      else if (r.width > 220) K.aide(el.dataset.aide, px, py - 14, 0); else K.aide(el.dataset.aide, r.left + r.width / 2, r.top - 6, 0); }, 450);   // grande surface (afficheur) : l'étiquette se pose au pointeur
+      else if (r.width > 220) K.aide(el.dataset.aide, px, py - 14, 0); else K.aide(el.dataset.aide, r.left + r.width / 2, el.classList.contains('fen-croix') ? r.top + 7 : r.top - 6, 0); }, 450);   // réduire et fermer, tout en haut : l'étiquette passe en dessous sans les toucher
+        // grande surface (afficheur) : l'étiquette se pose au pointeur
   });
   document.addEventListener('pointerout', (e) => {
     if (!survolAide || survolAide.contains(e.relatedTarget)) return;
@@ -252,11 +256,13 @@
   // plein écran « Windows » : dans l'appli, la fenêtre passe en plein écran ; dans le navigateur, l'API plein écran de la page
   const MIN_FEN = [640, 400];   // la fenêtre vidéo détachée ne rétrécit pas plus que ça (appli PC)
   let fenetre = false, memoFen = null;   // fenêtré : le plein écran est provisoirement réduit à 70 % de l'écran (pour retrouver ses autres fenêtres)
+  // la place du lecteur avant la vidéo ; gardée aussi sur le disque : si on ferme depuis la vidéo, il se rouvre où il était
+  function retenir(s, p) { memoFen = { s, p, l: new T.dpi.LogicalSize(s.width / (devicePixelRatio || 1), s.height / (devicePixelRatio || 1)) }; localStorage.setItem('kplayer-retour', JSON.stringify({ x: p.x, y: p.y })); }
   function pleinEcran(oui) {
     try {
       if (T) {
         const w = T.window.getCurrentWindow();
-        w.setFullscreen(oui).then(async () => { if (!oui) { try { await w.setMinSize(null); } catch (e) {} } if (!oui && memoFen) { const mf = memoFen; memoFen = null; await w.setPosition(mf.p).catch(() => {}); await w.setSize(mf.l || mf.s).catch(() => {}); } }).catch(() => {});   // à la sortie : la cassette retrouve sa taille et sa place
+        w.setFullscreen(oui).then(async () => { if (!oui) { try { await w.setMinSize(null); } catch (e) {} } if (!oui && memoFen) { const mf = memoFen; memoFen = null; await w.setPosition(mf.p).catch(() => {}); await w.setSize(mf.l || mf.s).catch(() => {}); } if (!oui && !grand) localStorage.removeItem('kplayer-retour'); }).catch(() => {});   // à la sortie : la cassette retrouve sa taille et sa place
       }
       else if (oui && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
       else if (!oui && document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -264,7 +270,9 @@
   }
   const bDet = $('#e-detacher-b');   // dans la barre, entre le volume et « réduire » : détacher la vidéo (plein écran → fenêtre) ; dans la fenêtre il la remet en plein écran
   const D_REDUIRE = 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', D_AGRANDIR = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';
-  function majDet() { const g = $('#e-grand'), t = grand && fenetre ? 'Plein écran' : grand ? 'Réduire' : 'Agrandir'; g.title = t; g.setAttribute('aria-label', t); const cx = document.getElementById('fen-croix'); if (cx) { const tc = window.KPRetour === '' ? '' : fenetre ? (window.KPRetour === undefined ? 'Renvoyer la vidéo dans le K-Player' : window.KPRetour) : 'Quitter le plein écran'; if (tc) cx.title = K.t(tc); else { cx.removeAttribute('title'); delete cx.dataset.aide; delete cx.dataset.frTitre; } cx.setAttribute('aria-label', tc ? K.t(tc) : K.t('Fermer')); } g.querySelector('path').setAttribute('d', grand && !fenetre ? D_REDUIRE : D_AGRANDIR); }
+  const libelleHaut = (id, txt, nom) => { const b = document.getElementById(id); if (!b) return; delete b.dataset.aide; delete b.dataset.frTitre; delete b.dataset.frAria; if (txt) b.dataset.aide = K.t(txt); b.removeAttribute('title'); b.setAttribute('aria-label', K.t(txt || nom)); };   // un design peut retirer ces info-bulles (KPRetour vide)
+  document.addEventListener('kplayer-langue', () => majDet());
+  function majDet() { const g = $('#e-grand'), t = grand && fenetre ? 'Plein écran' : grand ? 'Réduire' : 'Agrandir'; g.title = t; g.setAttribute('aria-label', t); libelleHaut('fen-reduire', window.KPRetour === undefined ? 'Renvoyer la vidéo dans le K-Player' : window.KPRetour, 'Réduire'); libelleHaut('fen-croix', window.KPRetour === '' ? '' : 'Fermer le K-Player', 'Fermer'); g.querySelector('path').setAttribute('d', grand && !fenetre ? D_REDUIRE : D_AGRANDIR); }
   const pasDeFenetre = () => K.aide('La fenêtre détachée existe dans l’appli Windows', null, null, 2400);   // dans un navigateur, la page ne peut pas ouvrir de fenêtre : le bouton reste visible (pour voir le design) et le dit
   bDet.addEventListener('click', (e) => { e.stopPropagation(); if (!T) return pasDeFenetre(); if (!fenetre) fenetreOnOff(true); });
   const ratioFilm = () => (v.videoWidth > 0 && v.videoHeight > 0 ? v.videoWidth / v.videoHeight : 0);
@@ -297,9 +305,17 @@
     reveiller();
   }
   let cinema = false, ficheOuverte = false;               // cinéma : plein écran, barre cachée
-  function allerGrand() {
-    if (!video) return; grand = true; fenetre = false; lecteur.classList.remove('fenetre'); bascule(); reveiller();
-    if (T) { const w = T.window.getCurrentWindow(); Promise.all([w.innerSize(), w.outerPosition()]).then(([s, p]) => { memoFen = { s, p, l: new T.dpi.LogicalSize(s.width / (devicePixelRatio || 1), s.height / (devicePixelRatio || 1)) }; }).catch(() => {}).finally(() => pleinEcran(true)); }   // on retient la taille et la place de la cassette
+  async function pleinDirect() {   // la vidéo lancée par un double-clic s'ouvre en plein écran, sans passer par le tiroir ; « réduire » ramène au lecteur, tiroir sorti
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    if (window.__fen) await Promise.race([window.__fen.prete.catch(() => {}), pause(2000)]);
+    for (let i = 0; i < 60 && document.body.classList.contains('prepa'); i++) await pause(50);   // au démarrage : le design d'abord
+    if (video && !grand && mini) { basculerMini(); await pause(600); }   // la miniature reprend d'abord sa taille
+    if (video && !grand) { ferme_a_la_main = false; ouvrir(false); allerGrand(true); }
+    document.documentElement.classList.remove('depart-video');
+  }
+  function allerGrand(fondu) {
+    if (!video) return; grand = true; fenetre = false; lecteur.classList.remove('fenetre'); bascule(false, fondu); reveiller();
+    if (T) { const w = T.window.getCurrentWindow(); Promise.all([w.innerSize(), w.outerPosition()]).then(([s, p]) => { retenir(s, p); }).catch(() => {}).finally(() => pleinEcran(true)); }   // on retient la taille et la place de la cassette
     else pleinEcran(true);
   }
   function quitterGrand(instant) { if (!grand) return; const etaitFen = fenetre; grand = false; cinema = false; fenetre = false; lecteur.classList.remove('fenetre'); if (ficheOuverte) ficheOnOff(false); clearTimeout(minuterie); lecteur.classList.remove('repos'); bascule(instant, etaitFen); pleinEcran(false); }
@@ -309,7 +325,7 @@
   $('#e-agrandir').addEventListener('click', (e) => { e.stopPropagation(); grandOuPetit(); });
   async function detacher() {   // de la cassette directement à la fenêtre vidéo détachée (sans passer par le plein écran)
     if (!video || grand || !T) return; grand = true; fenetre = false; lecteur.classList.remove('fenetre'); bascule(false, true); reveiller();
-    try { const w = T.window.getCurrentWindow(), [s, p] = await Promise.all([w.innerSize(), w.outerPosition()]); memoFen = { s, p, l: new T.dpi.LogicalSize(s.width / (devicePixelRatio || 1), s.height / (devicePixelRatio || 1)) }; } catch (e) {}   // on retient la taille et la place de la cassette : la croix l'y ramène
+    try { const w = T.window.getCurrentWindow(), [s, p] = await Promise.all([w.innerSize(), w.outerPosition()]); retenir(s, p); } catch (e) {}   // on retient la taille et la place de la cassette : la croix l'y ramène
     await fenetreOnOff(true);
   }
   $('#e-detacher').addEventListener('click', (e) => { e.stopPropagation(); if (!T) return pasDeFenetre(); detacher(); });
@@ -339,9 +355,12 @@
   v.addEventListener('dblclick', () => { clearTimeout(tClic); if (!grand) allerGrand(); else fenetreOnOff(!fenetre); });   // double-clic : plein écran ; encore un : on le réduit à 70 % de l'écran (provisoire) ; encore un : plein écran
   /* ---- fenêtre vidéo détachée (le plein écran réduit) : on la déplace en tirant l'image, on la redimensionne par les quatre coins, la croix la renvoie dans la cassette ---- */
   { const vue = ecran.querySelector('.ecran-vue');
-    const croix = document.createElement('button'); croix.type = 'button'; croix.className = 'fen-croix'; croix.id = 'fen-croix'; croix.title = 'Renvoyer la vidéo dans le K-Player'; croix.setAttribute('aria-label', croix.title);
-    croix.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'; vue.appendChild(croix);
-    croix.addEventListener('click', (e) => { e.stopPropagation(); quitterGrand(); });
+    const croix = document.createElement('button'); croix.type = 'button'; croix.className = 'fen-croix'; croix.id = 'fen-croix'; 
+    const red = document.createElement('button'); red.type = 'button'; red.className = 'fen-croix fen-reduire'; red.id = 'fen-reduire';   // à gauche de la croix : retour au lecteur
+    red.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + D_REDUIRE + '"/></svg>'; vue.appendChild(red);
+    red.addEventListener('click', (e) => { e.stopPropagation(); quitterGrand(); });
+    croix.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'; vue.appendChild(croix); majDet();
+    croix.addEventListener('click', (e) => { e.stopPropagation(); if (!T) quitterGrand(); K.quitter(true); });   // la croix ferme le lecteur, comme partout ailleurs
     const arcFen = (cx, cy, r, a0, a1) => { const p = (a) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)].map((x) => x.toFixed(1)); const [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}`; };
     const CF = { nw: [34, 34, 190, 260], ne: [0, 34, 280, 350], sw: [34, 0, 100, 170], se: [0, 0, 10, 80] };   // les mêmes trois petits arcs orangés que les coins de la cassette : centrés sur le coin de l'image, dans la marge transparente autour
     Object.keys(CF).forEach((c) => { const [cx, cy, a0, a1] = CF[c], i = document.createElement('i'); i.className = 'fen-coin'; i.dataset.c = c; i.dataset.aide = 'Tirer pour changer la taille';
@@ -521,7 +540,7 @@
     clearTimeout(minuterie);
     if (grand) minuterie = setTimeout(function attente() {
       if (!grand || v.paused || menusOuverts() || ficheOuverte) return;   // la pochette est visible : la barre reste
-      if (document.querySelector('.ecran-barre:hover, #rebord:hover, .titre-pause:hover, #ecran .vc:hover, .menu-cc:hover')) { minuterie = setTimeout(attente, 600); return; }   // souris sur un panneau : rien ne bouge
+      if (document.querySelector('.ecran-barre:hover, .fen-croix:hover, #rebord:hover, .titre-pause:hover, #ecran .vc:hover, .menu-cc:hover')) { minuterie = setTimeout(attente, 600); return; }   // souris sur un panneau : rien ne bouge
       lecteur.classList.add('repos'); ligneSousTitres(); majTitrePause();
     }, 1000);   // tout se rétracte vite, puis en douceur
     majTitrePause();

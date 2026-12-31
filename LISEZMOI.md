@@ -6,7 +6,7 @@
 
 ![KPlayer, design Lueur](docs/images/kplayer-lueur.jpg)
 
-**Télécharger la v2.1 :** [Windows 10 et 11](https://github.com/KalixyMusic/KPlayer/releases/download/v2.1.0/KPlayer_2.1.0_x64-setup.exe) · [Mac, puce Apple (M1 ou plus récent)](https://github.com/KalixyMusic/KPlayer/releases/download/v2.1.0/KPlayer_2.1.0_aarch64.dmg)
+**Télécharger :** [Windows 10 et 11, v2.2](https://github.com/KalixyMusic/KPlayer/releases/download/v2.2.0/KPlayer_2.2.0_x64-setup.exe) · [Mac, puce Apple (M1 ou plus récent), v2.1](https://github.com/KalixyMusic/KPlayer/releases/download/v2.1.0/KPlayer_2.1.0_aarch64.dmg)
 
 > Gratuit et open source. Construit avec Tauri. Pour l'ouvrir la première fois : voir les [notes de version](https://github.com/KalixyMusic/KPlayer/releases/latest).
 
@@ -20,7 +20,7 @@ Aujourd'hui, c'est devenu difficile de trouver un lecteur à la fois **gratuit, 
 
 KPlayer est né de ce manque, avec une idée fixe : **garder le strict minimum, et le rendre beau.** Un petit objet rétro posé sur le bureau. On l'ouvre, on lâche ses fichiers dessus, et ça joue. Tout de suite.
 
-Puis on a voulu y regarder nos clips. Plutôt que d'ajouter une deuxième appli, le lecteur s'est mis à lire la vidéo : un tiroir s'ouvre au-dessus du lecteur, et un clic passe en plein écran.
+Puis on a voulu y regarder nos clips. Plutôt que d'ajouter une deuxième appli, le lecteur s'est mis à lire la vidéo : un tiroir s'ouvre au-dessus du lecteur, et un clic passe en plein écran. Un double-clic sur une vidéo de ton ordinateur l'ouvre directement en plein écran.
 
 Ensuite est venu Spotify, pour ceux qui ont un compte Premium : la bibliothèque s'ouvre dans le même tiroir, et le son sort du K-Player.
 
