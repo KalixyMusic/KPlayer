@@ -20,7 +20,7 @@ Aujourd'hui, c'est devenu difficile de trouver un lecteur à la fois **gratuit, 
 
 KPlayer est né de ce manque, avec une idée fixe : **garder le strict minimum, et le rendre beau.** Un petit objet rétro posé sur le bureau. On l'ouvre, on lâche ses fichiers dessus, et ça joue. Tout de suite.
 
-Puis on a voulu y regarder nos clips. Plutôt que d'ajouter une deuxième appli, le lecteur s'est mis à lire la vidéo : un tiroir s'ouvre au-dessus du lecteur, et un clic passe en plein écran. Un double-clic sur une vidéo de ton ordinateur l'ouvre directement en plein écran.
+Puis on a voulu y regarder nos clips. Plutôt que d'ajouter une deuxième appli, le lecteur s'est mis à lire la vidéo : un tiroir s'ouvre au-dessus du lecteur, et un clic passe en plein écran. Sous Windows, un double-clic sur une vidéo l'ouvre directement en plein écran.
 
 Ensuite est venu Spotify, pour ceux qui ont un compte Premium : la bibliothèque s'ouvre dans le même tiroir, et le son sort du K-Player.
 
